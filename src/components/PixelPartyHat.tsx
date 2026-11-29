@@ -3,6 +3,8 @@ import Svg, { Rect } from 'react-native-svg';
 
 interface PixelPartyHatProps {
   size?: number;
+  width?: number;
+  height?: number;
 }
 
 const OUTLINE = '#111611';
@@ -20,9 +22,11 @@ const CONFETTI_PURPLE = '#A56EFF';
  * - Alternating diagonal purple (#6B3FA0) & bright yellow (#FFD21F) stripes + tiny sparkles
  * - Yellow pom-pom on top with 3 tiny pink, cyan & purple confetti streamers
  */
-export function PixelPartyHat({ size = 20 }: PixelPartyHatProps) {
+export function PixelPartyHat({ size = 20, width, height }: PixelPartyHatProps) {
+  const resolvedWidth = width ?? size;
+  const resolvedHeight = height ?? size;
   return (
-    <Svg width={size} height={size} viewBox="0 0 16 16">
+    <Svg width={resolvedWidth} height={resolvedHeight} viewBox="0 0 16 16">
       {/* 3 Tiny Confetti Streamers popping from the top pom-pom */}
       {/* Pink streamer (upper-left) */}
       <Rect x="2" y="1" width="1" height="1" fill={CONFETTI_PINK} />

@@ -572,7 +572,7 @@ export default function HomeScreen() {
 
                         {hasBirthday ? (
                           <View pointerEvents="none" style={styles.calWornHat}>
-                            <PixelPartyHat size={18} />
+                            <PixelPartyHat width={14} height={15} />
                           </View>
                         ) : null}
                       </View>
@@ -1492,8 +1492,8 @@ const styles = StyleSheet.create({
   },
   calWornHat: {
     position: 'absolute',
-    top: -11,
-    right: -10,
+    top: -8,
+    right: -7,
     transform: [{ rotate: '24deg' }],
     zIndex: 6,
   },

@@ -386,14 +386,26 @@ export default function HomeScreen() {
       textMonthFontSize: 15,
       textDayHeaderFontSize: 11,
       'stylesheet.calendar.main': {
+        container: {
+          paddingLeft: 5,
+          paddingRight: 5,
+          backgroundColor: colors.surface,
+          overflow: 'visible',
+        },
         week: {
-          marginTop: 5,
+          marginTop: 7,
           marginBottom: 4,
           flexDirection: 'row',
           justifyContent: 'space-around',
           overflow: 'visible',
         },
+        dayContainer: {
+          flex: 1,
+          alignItems: 'center',
+          overflow: 'visible',
+        },
         monthView: {
+          backgroundColor: colors.surface,
           overflow: 'visible',
         },
       },
@@ -514,7 +526,8 @@ export default function HomeScreen() {
               ]}
             >
               <Calendar
-                key="forest-pixel-calendar-v2"
+                key="forest-pixel-calendar-v3"
+                style={styles.calendarView}
                 current={selectedDate}
                 firstDay={1}
                 onMonthChange={handleMonthChange}
@@ -1470,15 +1483,16 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   calendarPanel: { padding: 10, paddingBottom: 12, overflow: 'visible' },
+  calendarView: { overflow: 'visible' },
   calDayCell: {
     width: 38,
-    height: 42,
+    height: 44,
     borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
     overflow: 'visible',
-    paddingTop: 4,
+    paddingTop: 6,
   },
   calDayCellBirthday: {
     zIndex: 4,
@@ -1489,15 +1503,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'visible',
     paddingHorizontal: 2,
+    paddingTop: 1,
   },
   calWornHat: {
     position: 'absolute',
-    top: -8,
-    right: -7,
-    transform: [{ rotate: '24deg' }],
+    top: -13,
+    right: -6,
+    transform: [{ rotate: '22deg' }],
     zIndex: 6,
   },
-  calDayNum: { fontSize: 13, fontWeight: '700' },
+  calDayNum: { fontSize: 13, lineHeight: 16, fontWeight: '700' },
   calDotsRow: {
     flexDirection: 'row',
     gap: 2,

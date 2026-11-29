@@ -26,11 +26,12 @@ import type {
   UpdateMediaItemInput,
   UpdateTodoInput,
   UpsertJournalEntryInput,
+  WeeklyNote,
   YearInReviewStats,
 } from '@/types';
 
 const DATABASE_NAME = 'dailydiary.db';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let initPromise: Promise<void> | null = null;
@@ -127,6 +128,34 @@ export function formatDisplayDate(dateStr: DateString): string {
     month: 'short',
     day: 'numeric',
   });
+}
+
+/**
+ * Computes the ISO-8601 week key (e.g. "2026-W48") for a local YYYY-MM-DD date string.
+ * Weeks run Monday through Sunday.
+ */
+export function getIsoWeekKey(dateStr: DateString): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  const dayNum = utcDate.getUTCDay() || 7; // Monday = 1 .. Sunday = 7
+  utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayNum);
+  const isoYear = utcDate.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+  const weekNo = Math.ceil(((utcDate.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${isoYear}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+/**
+ * Returns a compact Mon–Sun range label (e.g. "Nov 23 – Nov 29") for the ISO week containing `dateStr`.
+ */
+export function getIsoWeekRangeLabel(dateStr: DateString): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const local = new Date(year, month - 1, day);
+  const dayNum = local.getDay() || 7; // Mon=1 .. Sun=7
+  const monday = new Date(year, month - 1, day - (dayNum - 1));
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${fmt(monday)} – ${fmt(sunday)}`;
 }
 
 function getMonthPrefix(year: number, month: number): string {
@@ -287,6 +316,12 @@ export function initDatabase(): Promise<void> {
       await db.execAsync(`
         PRAGMA foreign_keys = ON;
 
+        CREATE TABLE IF NOT EXISTS weekly_notes (
+          week_key TEXT PRIMARY KEY,
+          content TEXT NOT NULL,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
         CREATE TABLE IF NOT EXISTS journal_entries (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           date TEXT NOT NULL UNIQUE,
@@ -369,6 +404,48 @@ export function initDatabase(): Promise<void> {
 async function getReadyDb(): Promise<SQLite.SQLiteDatabase> {
   await initDatabase();
   return getDatabase();
+}
+
+// ---------------------------------------------------------------------------
+// Weekly Notes CRUD (`weekly_notes`)
+// ---------------------------------------------------------------------------
+
+export async function getWeeklyNote(weekKey: string): Promise<WeeklyNote | null> {
+  const db = await getReadyDb();
+  const row = await db.getFirstAsync<WeeklyNote>(
+    `SELECT week_key, content, updated_at FROM weekly_notes WHERE week_key = ?`,
+    [weekKey]
+  );
+  return row ?? null;
+}
+
+export async function upsertWeeklyNote(weekKey: string, content: string): Promise<WeeklyNote> {
+  const db = await getReadyDb();
+  const cleanContent = content.trim();
+
+  await db.runAsync(
+    `INSERT INTO weekly_notes (week_key, content, updated_at)
+     VALUES (?, ?, datetime('now'))
+     ON CONFLICT(week_key) DO UPDATE SET
+       content = excluded.content,
+       updated_at = datetime('now')`,
+    [weekKey, cleanContent]
+  );
+
+  const saved = await db.getFirstAsync<WeeklyNote>(
+    `SELECT week_key, content, updated_at FROM weekly_notes WHERE week_key = ?`,
+    [weekKey]
+  );
+
+  if (!saved) {
+    throw new Error('Failed to retrieve saved weekly note.');
+  }
+  return saved;
+}
+
+export async function deleteWeeklyNote(weekKey: string): Promise<void> {
+  const db = await getReadyDb();
+  await db.runAsync(`DELETE FROM weekly_notes WHERE week_key = ?`, [weekKey]);
 }
 
 // ---------------------------------------------------------------------------

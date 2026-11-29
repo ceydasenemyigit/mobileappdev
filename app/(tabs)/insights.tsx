@@ -32,6 +32,7 @@ import {
 
 import { useAppLock } from '@/components/LockScreen';
 import { PinSetupModal, type PinModalMode } from '@/components/PinSetupModal';
+import { PixelCat } from '@/components/PixelArt';
 import {
   getAvailableActivityYears,
   getSavedQuotes,
@@ -55,7 +56,7 @@ const EMPTY_STATS = (year: number): YearInReviewStats => ({
 });
 
 export default function InsightsScreen() {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
   const {
     hasPin,
     biometricsAvailable,
@@ -157,18 +158,27 @@ export default function InsightsScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Editorial Header */}
-        <View style={styles.headerBlock}>
-          <Text style={[styles.kicker, { color: colors.textSecondary }]}>
-            REFLECTION & SETTINGS
-          </Text>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Year in Review</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Your personal life archive at a glance
-          </Text>
+        {/* Pixel Title Banner */}
+        <View
+          style={[
+            styles.titleBanner,
+            { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+          ]}
+        >
+          <View style={styles.bannerLeft}>
+            <PixelCat variant="badge" size={38} />
+            <View>
+              <Text style={[styles.kicker, { color: colors.textMutedOnLight, fontFamily: fontPixel }]}>
+                ADVENTURE LOG
+              </Text>
+              <Text style={[styles.title, { color: colors.textOnLight, fontFamily: fontPixel }]}>
+                YEAR IN REVIEW
+              </Text>
+            </View>
+          </View>
         </View>
 
-        {/* A. Year Selector Pills */}
+        {/* Year Selector */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -181,17 +191,17 @@ export default function InsightsScreen() {
                 key={yr}
                 onPress={() => handleSelectYear(yr)}
                 style={[
-                  styles.yearPill,
+                  styles.yearChip,
                   {
-                    backgroundColor: active ? colors.espresso : colors.surface,
-                    borderColor: active ? colors.espresso : colors.border,
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: colors.pixelBorder,
                   },
                 ]}
               >
                 <Text
                   style={[
-                    styles.yearPillText,
-                    { color: active ? colors.espressoText : colors.textSecondary },
+                    styles.yearChipText,
+                    { color: active ? '#FFFFFF' : colors.textSecondary, fontFamily: fontPixel },
                   ]}
                 >
                   {yr}
@@ -201,124 +211,146 @@ export default function InsightsScreen() {
           })}
         </ScrollView>
 
-        {/* A. 2x2 Bento Summary Grid */}
+        {/* 2x2 Pixel Bento Grid */}
         <View style={styles.bentoGrid}>
-          {/* 1. Journal Entries Written */}
           <View
             style={[
               styles.bentoCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.caramelSoft }]}>
-              <BookOpenText size={18} color={colors.espresso} strokeWidth={2} />
+            <View
+              style={[
+                styles.bentoIconBox,
+                { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <BookOpenText size={17} color="#FFFFFF" strokeWidth={2.2} />
             </View>
-            <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
+            <Text style={[styles.bentoValue, { color: colors.textOnLight, fontFamily: fontPixel }]}>
               {stats.totalJournalEntries}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Journal Entries</Text>
-            <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
+            <Text style={[styles.bentoTitle, { color: colors.textOnLight, fontFamily: fontPixel }]}>
+              Entries
+            </Text>
+            <Text style={[styles.bentoMeta, { color: colors.textMutedOnLight }]}>
               {stats.averageMood !== null
-                ? `Avg mood ${stats.averageMood} / 5`
-                : `Written in ${selectedYear}`}
+                ? `Avg mood ${stats.averageMood}/5`
+                : `Logged in ${selectedYear}`}
             </Text>
           </View>
 
-          {/* 2. Tasks Completed */}
           <View
             style={[
               styles.bentoCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.caramelSoft }]}>
-              <CheckSquare size={18} color={colors.espresso} strokeWidth={2} />
+            <View
+              style={[
+                styles.bentoIconBox,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <CheckSquare size={17} color={colors.accent} strokeWidth={2.2} />
             </View>
-            <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
+            <Text style={[styles.bentoValue, { color: colors.textPrimary, fontFamily: fontPixel }]}>
               {stats.totalCompletedTodos}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Tasks Completed</Text>
+            <Text style={[styles.bentoTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+              Tasks Done
+            </Text>
             <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
-              Checked off in {selectedYear}
+              Checked in {selectedYear}
             </Text>
           </View>
 
-          {/* 3. Books & Movies */}
           <View
             style={[
               styles.bentoCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.caramelSoft }]}>
-              <BookMarked size={18} color={colors.espresso} strokeWidth={2} />
+            <View
+              style={[
+                styles.bentoIconBox,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <BookMarked size={17} color={colors.accentGold} strokeWidth={2.2} />
             </View>
-            <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
+            <Text style={[styles.bentoValue, { color: colors.textPrimary, fontFamily: fontPixel }]}>
               {totalMediaCount}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Books & Movies</Text>
+            <Text style={[styles.bentoTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+              Media Shelf
+            </Text>
             <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
               {stats.booksRead} books · {stats.moviesAndSeriesWatched} screen
             </Text>
           </View>
 
-          {/* 4. Top Habit & Best Streak */}
           <View
             style={[
               styles.bentoCard,
-              { backgroundColor: colors.caramelSoft, borderColor: colors.border },
+              { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.surface }]}>
-              <Flame size={18} color={colors.espresso} strokeWidth={2} />
+            <View
+              style={[
+                styles.bentoIconBox,
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <Flame size={17} color={colors.accentGold} strokeWidth={2.2} />
             </View>
-            <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
+            <Text style={[styles.bentoValue, { color: colors.textOnLight, fontFamily: fontPixel }]}>
               {stats.topHabitStreak ? `${stats.topHabitStreak.streak}d` : '0d'}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Best Streak</Text>
-            <Text numberOfLines={1} style={[styles.bentoMeta, { color: colors.textSecondary }]}>
+            <Text style={[styles.bentoTitle, { color: colors.textOnLight, fontFamily: fontPixel }]}>
+              Best Streak
+            </Text>
+            <Text numberOfLines={1} style={[styles.bentoMeta, { color: colors.textMutedOnLight }]}>
               {stats.topHabitStreak ? stats.topHabitStreak.habitName : 'Log habits to track'}
             </Text>
           </View>
         </View>
 
-        {/* Annual Activity Pulse Strip */}
+        {/* Annual Activity Pulse */}
         <View
           style={[
             styles.pulseStrip,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
           ]}
         >
           <View style={styles.pulseItem}>
-            <Sparkles size={15} color={colors.espresso} strokeWidth={2} />
-            <Text style={[styles.pulseText, { color: colors.textSecondary }]}>
-              <Text style={[styles.pulseStrong, { color: colors.textPrimary }]}>
-                {stats.totalHabitCheckIns}
-              </Text>{' '}
-              habit check-ins in {selectedYear}
+            <Sparkles size={14} color={colors.accent} strokeWidth={2.2} />
+            <Text style={[styles.pulseText, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+              {stats.totalHabitCheckIns} check-ins
             </Text>
           </View>
-          <View style={[styles.pulseDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.pulseDivider, { backgroundColor: colors.surfaceElevated }]} />
           <View style={styles.pulseItem}>
-            <Quote size={14} color={colors.espresso} strokeWidth={2.2} />
-            <Text style={[styles.pulseText, { color: colors.textSecondary }]}>
-              <Text style={[styles.pulseStrong, { color: colors.textPrimary }]}>
-                {stats.quotesCount}
-              </Text>{' '}
-              saved quotes
+            <Quote size={13} color={colors.accentGold} strokeWidth={2.2} />
+            <Text style={[styles.pulseText, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+              {stats.quotesCount} quotes
             </Text>
           </View>
         </View>
 
-        {/* B. Quotes Jar ("Collected Quotes") */}
+        {/* Quotes Jar */}
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleRow}>
-              <Quote size={17} color={colors.espresso} strokeWidth={2.2} />
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Quotes Jar</Text>
+              <Quote size={16} color={colors.accentGold} strokeWidth={2.2} />
+              <Text
+                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                QUOTES JAR
+              </Text>
             </View>
-            <Text style={[styles.sectionMeta, { color: colors.textSecondary }]}>
-              {quotes.length} {quotes.length === 1 ? 'quote' : 'quotes'}
+            <Text style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}>
+              {quotes.length} SAVED
             </Text>
           </View>
 
@@ -327,20 +359,20 @@ export default function InsightsScreen() {
               <View
                 style={[
                   styles.searchBar,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                 ]}
               >
-                <Search size={16} color={colors.textSecondary} />
+                <Search size={15} color={colors.textSecondary} />
                 <TextInput
                   value={quoteSearch}
                   onChangeText={setQuoteSearch}
-                  placeholder="Filter quotes by text, title, or author..."
+                  placeholder="Search quotes, titles, authors..."
                   placeholderTextColor={colors.textMuted}
                   style={[styles.searchInput, { color: colors.textPrimary }]}
                 />
                 {quoteSearch.length > 0 ? (
                   <Pressable onPress={() => setQuoteSearch('')} hitSlop={8}>
-                    <X size={16} color={colors.textSecondary} />
+                    <X size={15} color={colors.textSecondary} />
                   </Pressable>
                 ) : null}
               </View>
@@ -352,48 +384,50 @@ export default function InsightsScreen() {
                       key={item.id}
                       style={[
                         styles.quoteCard,
-                        { backgroundColor: colors.surface, borderColor: colors.border },
+                        { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
                       ]}
                     >
-                      <View
-                        style={[styles.quoteAccentBar, { backgroundColor: colors.caramel }]}
-                      />
-                      <View style={styles.quoteInner}>
-                        <Text style={[styles.quoteBody, { color: colors.textPrimary }]}>
-                          “{item.quote}”
-                        </Text>
+                      <Text style={[styles.quoteBody, { color: colors.textOnLight }]}>
+                        “{item.quote}”
+                      </Text>
 
-                        <View style={styles.quoteFooter}>
-                          <View style={styles.quoteAttributionCol}>
-                            <Text
-                              numberOfLines={1}
-                              style={[styles.quoteTitle, { color: colors.textPrimary }]}
-                            >
-                              {item.title}
-                            </Text>
-                            <Text
-                              numberOfLines={1}
-                              style={[styles.quoteCreator, { color: colors.textSecondary }]}
-                            >
-                              {item.creator} · {item.type.toUpperCase()}
-                            </Text>
-                          </View>
-
-                          <Pressable
-                            onPress={() => handleShareQuote(item)}
-                            hitSlop={8}
+                      <View style={styles.quoteFooter}>
+                        <View style={styles.quoteAttributionCol}>
+                          <Text
+                            numberOfLines={1}
                             style={[
-                              styles.shareBtn,
-                              { backgroundColor: colors.background, borderColor: colors.border },
+                              styles.quoteTitle,
+                              { color: colors.textOnLight, fontFamily: fontPixel },
                             ]}
-                            accessibilityLabel="Copy or share quote"
                           >
-                            <Share2 size={13} color={colors.espresso} />
-                            <Text style={[styles.shareBtnText, { color: colors.espresso }]}>
-                              Share
-                            </Text>
-                          </Pressable>
+                            {item.title}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[styles.quoteCreator, { color: colors.textMutedOnLight }]}
+                          >
+                            {item.creator} · {item.type.toUpperCase()}
+                          </Text>
                         </View>
+
+                        <Pressable
+                          onPress={() => handleShareQuote(item)}
+                          hitSlop={8}
+                          style={[
+                            styles.shareBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                          ]}
+                        >
+                          <Share2 size={12} color={colors.textPrimary} />
+                          <Text
+                            style={[
+                              styles.shareBtnText,
+                              { color: colors.textPrimary, fontFamily: fontPixel },
+                            ]}
+                          >
+                            Share
+                          </Text>
+                        </Pressable>
                       </View>
                     </View>
                   ))}
@@ -402,7 +436,7 @@ export default function InsightsScreen() {
                 <View
                   style={[
                     styles.emptyQuotesCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                   ]}
                 >
                   <Text style={[styles.emptyQuotesText, { color: colors.textSecondary }]}>
@@ -416,45 +450,51 @@ export default function InsightsScreen() {
               onPress={() => router.push('/(tabs)/shelf')}
               style={[
                 styles.emptyQuotesCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
-              <Text style={[styles.emptyQuotesTitle, { color: colors.textPrimary }]}>
-                Your Quotes Jar is Waiting
+              <Text
+                style={[
+                  styles.emptyQuotesTitle,
+                  { color: colors.surfaceLight, fontFamily: fontPixel },
+                ]}
+              >
+                QUOTES JAR IS EMPTY
               </Text>
               <Text style={[styles.emptyQuotesText, { color: colors.textSecondary }]}>
-                Add a favorite line when logging a book or film on your Media Shelf to build a
-                timeless collection here.
+                Save a favorite line on your Media Shelf to collect it here.
               </Text>
             </Pressable>
           )}
         </View>
 
-        {/* C. Security & App Lock Settings */}
+        {/* Security & App Lock Settings */}
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleRow}>
-              <Lock size={17} color={colors.espresso} strokeWidth={2.1} />
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                Security & App Lock
+              <Lock size={16} color={colors.accent} strokeWidth={2.2} />
+              <Text
+                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                SECURITY & LOCK
               </Text>
             </View>
             <View
               style={[
                 styles.statusBadge,
                 {
-                  backgroundColor: hasPin ? colors.espresso : colors.surface,
-                  borderColor: hasPin ? colors.espresso : colors.border,
+                  backgroundColor: hasPin ? colors.primary : colors.surface,
+                  borderColor: colors.pixelBorder,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.statusBadgeText,
-                  { color: hasPin ? colors.espressoText : colors.textSecondary },
+                  { color: hasPin ? '#FFFFFF' : colors.textSecondary, fontFamily: fontPixel },
                 ]}
               >
-                {hasPin ? 'Protected' : 'Off'}
+                {hasPin ? 'LOCKED' : 'OFF'}
               </Text>
             </View>
           </View>
@@ -462,25 +502,29 @@ export default function InsightsScreen() {
           <View
             style={[
               styles.settingsCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
             {!hasPin ? (
               <View style={styles.enablePinBox}>
                 <Text style={[styles.enablePinDesc, { color: colors.textSecondary }]}>
-                  Protect your personal diary with a 4-digit passcode and device biometrics stored
-                  securely on your phone.
+                  Protect your DailyDiary entries with a 4-digit passcode and biometrics stored
+                  securely on your device.
                 </Text>
                 <Pressable
                   onPress={() => openPinModal('create')}
                   style={({ pressed }) => [
-                    styles.primaryFullPillBtn,
-                    { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+                    styles.retroFullBtn,
+                    {
+                      backgroundColor: colors.primary,
+                      borderColor: colors.pixelBorder,
+                      opacity: pressed ? 0.85 : 1,
+                    },
                   ]}
                 >
-                  <ShieldCheck size={17} color={colors.espressoText} />
-                  <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
-                    Enable 4-Digit PIN Lock
+                  <ShieldCheck size={16} color="#FFFFFF" />
+                  <Text style={[styles.retroFullBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+                    Enable 4-Digit PIN
                   </Text>
                 </Pressable>
               </View>
@@ -488,22 +532,32 @@ export default function InsightsScreen() {
               <>
                 <Pressable
                   onPress={() => openPinModal('change')}
-                  style={({ pressed }) => [
+                  style={[
                     styles.settingRow,
                     styles.settingRowBorder,
-                    { borderBottomColor: colors.border, opacity: pressed ? 0.72 : 1 },
+                    { borderBottomColor: colors.surfaceElevated },
                   ]}
                 >
                   <View style={styles.settingLeft}>
-                    <View style={[styles.settingIconBox, { backgroundColor: colors.caramelSoft }]}>
-                      <KeyRound size={17} color={colors.espresso} />
+                    <View
+                      style={[
+                        styles.settingIconBox,
+                        { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+                      ]}
+                    >
+                      <KeyRound size={16} color={colors.accent} />
                     </View>
                     <View style={styles.settingTextCol}>
-                      <Text style={[styles.settingTitle, { color: colors.textPrimary }]}>
+                      <Text
+                        style={[
+                          styles.settingTitle,
+                          { color: colors.textPrimary, fontFamily: fontPixel },
+                        ]}
+                      >
                         Change 4-Digit PIN
                       </Text>
                       <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
-                        Stored encrypted in device secure storage
+                        Encrypted via device SecureStore
                       </Text>
                     </View>
                   </View>
@@ -515,68 +569,94 @@ export default function InsightsScreen() {
                     style={[
                       styles.settingRow,
                       styles.settingRowBorder,
-                      { borderBottomColor: colors.border },
+                      { borderBottomColor: colors.surfaceElevated },
                     ]}
                   >
                     <View style={styles.settingLeft}>
                       <View
-                        style={[styles.settingIconBox, { backgroundColor: colors.caramelSoft }]}
+                        style={[
+                          styles.settingIconBox,
+                          {
+                            backgroundColor: colors.surfaceElevated,
+                            borderColor: colors.pixelBorder,
+                          },
+                        ]}
                       >
-                        <Fingerprint size={18} color={colors.espresso} />
+                        <Fingerprint size={17} color={colors.accent} />
                       </View>
                       <View style={styles.settingTextCol}>
-                        <Text style={[styles.settingTitle, { color: colors.textPrimary }]}>
-                          Unlock with {biometricLabel}
+                        <Text
+                          style={[
+                            styles.settingTitle,
+                            { color: colors.textPrimary, fontFamily: fontPixel },
+                          ]}
+                        >
+                          {biometricLabel}
                         </Text>
                         <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
-                          Fast biometric unlock alongside your PIN
+                          Fast biometric unlock
                         </Text>
                       </View>
                     </View>
                     <Switch
                       value={biometricsEnabled}
                       onValueChange={toggleBiometrics}
-                      trackColor={{ false: colors.border, true: colors.espresso }}
-                      thumbColor="#FFFDF9"
+                      trackColor={{ false: colors.surfaceElevated, true: colors.primary }}
+                      thumbColor="#E8ECE8"
                     />
                   </View>
                 ) : null}
 
                 <Pressable
                   onPress={() => openPinModal('disable')}
-                  style={({ pressed }) => [
+                  style={[
                     styles.settingRow,
                     styles.settingRowBorder,
-                    { borderBottomColor: colors.border, opacity: pressed ? 0.72 : 1 },
+                    { borderBottomColor: colors.surfaceElevated },
                   ]}
                 >
                   <View style={styles.settingLeft}>
-                    <View style={[styles.settingIconBox, { backgroundColor: colors.dangerSoft }]}>
-                      <ShieldOff size={17} color={colors.danger} />
+                    <View
+                      style={[
+                        styles.settingIconBox,
+                        { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
+                      ]}
+                    >
+                      <ShieldOff size={16} color={colors.danger} />
                     </View>
                     <View style={styles.settingTextCol}>
-                      <Text style={[styles.settingTitle, { color: colors.danger }]}>
+                      <Text
+                        style={[
+                          styles.settingTitle,
+                          { color: colors.danger, fontFamily: fontPixel },
+                        ]}
+                      >
                         Disable PIN Lock
                       </Text>
                       <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
-                        Turn off passcode protection on launch
+                        Turn off passcode protection
                       </Text>
                     </View>
                   </View>
                   <ChevronRight size={18} color={colors.textSecondary} />
                 </Pressable>
 
-                {/* Full-Width Pill "Lock App Now" Demo Button */}
                 <View style={styles.lockNowContainer}>
                   <Pressable
                     onPress={lockNow}
                     style={({ pressed }) => [
-                      styles.primaryFullPillBtn,
-                      { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+                      styles.retroFullBtn,
+                      {
+                        backgroundColor: colors.primary,
+                        borderColor: colors.pixelBorder,
+                        opacity: pressed ? 0.85 : 1,
+                      },
                     ]}
                   >
-                    <Lock size={16} color={colors.espressoText} />
-                    <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+                    <Lock size={15} color="#FFFFFF" />
+                    <Text
+                      style={[styles.retroFullBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}
+                    >
                       Lock App Now
                     </Text>
                   </Pressable>
@@ -599,50 +679,28 @@ export default function InsightsScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
+  flex: { flex: 1 },
+  safeArea: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 42, gap: 14 },
+  titleBanner: {
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  safeArea: {
-    flex: 1,
+  bannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
+  title: { fontSize: 18, fontWeight: '700', letterSpacing: 0.8 },
+  yearRow: { gap: 8, paddingRight: 8 },
+  yearChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
   },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 42,
-    gap: 16,
-  },
-  headerBlock: {
-    paddingHorizontal: 2,
-  },
-  kicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 2,
-    marginBottom: 2,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  subtitle: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  yearRow: {
-    gap: 8,
-    paddingRight: 8,
-  },
-  yearPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  yearPillText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  yearChipText: { fontSize: 12, fontWeight: '700' },
   bentoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -651,40 +709,32 @@ const styles = StyleSheet.create({
   },
   bentoCard: {
     width: '48.3%',
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 15,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    padding: 14,
   },
-  bentoIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  bentoIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 6,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  bentoValue: {
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.6,
-    marginBottom: 2,
-  },
-  bentoTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  bentoMeta: {
-    fontSize: 12,
-    marginTop: 3,
-  },
+  bentoValue: { fontSize: 26, fontWeight: '700', marginBottom: 2 },
+  bentoTitle: { fontSize: 12, fontWeight: '700' },
+  bentoMeta: { fontSize: 11, marginTop: 3 },
   pulseStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 11,
   },
   pulseItem: {
     flex: 1,
@@ -693,196 +743,113 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  pulseDivider: {
-    width: 1,
-    height: 18,
-    marginHorizontal: 8,
-  },
-  pulseText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  pulseStrong: {
-    fontWeight: '700',
-  },
-  sectionBlock: {
-    gap: 10,
-    marginTop: 4,
-  },
+  pulseDivider: { width: 2, height: 18, marginHorizontal: 8 },
+  pulseText: { fontSize: 11, fontWeight: '700' },
+  sectionBlock: { gap: 10, marginTop: 2 },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 2,
   },
-  sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  sectionMeta: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', letterSpacing: 1.1 },
+  sectionMeta: { fontSize: 11, fontWeight: '700' },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    paddingVertical: 2,
-  },
-  quotesList: {
+  searchInput: { flex: 1, fontSize: 14, paddingVertical: 2 },
+  quotesList: { gap: 10 },
+  quoteCard: {
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    padding: 14,
     gap: 10,
   },
-  quoteCard: {
-    flexDirection: 'row',
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  quoteAccentBar: {
-    width: 5,
-  },
-  quoteInner: {
-    flex: 1,
-    padding: 15,
-    gap: 12,
-  },
-  quoteBody: {
-    fontSize: 15,
-    lineHeight: 23,
-    fontStyle: 'italic',
-  },
+  quoteBody: { fontSize: 14, lineHeight: 22, fontStyle: 'italic' },
   quoteFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
-  quoteAttributionCol: {
-    flex: 1,
-  },
-  quoteTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  quoteCreator: {
-    fontSize: 11,
-    marginTop: 1,
-  },
+  quoteAttributionCol: { flex: 1 },
+  quoteTitle: { fontSize: 12, fontWeight: '700' },
+  quoteCreator: { fontSize: 11, marginTop: 2 },
   shareBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
+    borderRadius: 6,
+    borderWidth: 2,
   },
-  shareBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  shareBtnText: { fontSize: 10, fontWeight: '700' },
   emptyQuotesCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 20,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 18,
     alignItems: 'center',
     gap: 6,
   },
-  emptyQuotesTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  emptyQuotesText: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
+  emptyQuotesTitle: { fontSize: 13, fontWeight: '700', letterSpacing: 0.8 },
+  emptyQuotesText: { fontSize: 13, textAlign: 'center', lineHeight: 20 },
   statusBadge: {
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
+    borderRadius: 5,
+    borderWidth: 2,
   },
-  statusBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  statusBadgeText: { fontSize: 10, fontWeight: '700' },
   settingsCard: {
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
     overflow: 'hidden',
   },
-  enablePinBox: {
-    padding: 16,
-    gap: 14,
-  },
-  enablePinDesc: {
-    fontSize: 13,
-    lineHeight: 20,
-  },
+  enablePinBox: { padding: 14, gap: 14 },
+  enablePinDesc: { fontSize: 13, lineHeight: 20 },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingVertical: 13,
     gap: 10,
   },
-  settingRowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
+  settingRowBorder: { borderBottomWidth: 1 },
+  settingLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   settingIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 34,
+    height: 34,
+    borderRadius: 6,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  settingTextCol: {
-    flex: 1,
-  },
-  settingTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  settingDesc: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  lockNowContainer: {
-    padding: 14,
-  },
-  primaryFullPillBtn: {
+  settingTextCol: { flex: 1 },
+  settingTitle: { fontSize: 13, fontWeight: '700' },
+  settingDesc: { fontSize: 11, marginTop: 2 },
+  lockNowContainer: { padding: 14 },
+  retroFullBtn: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 999,
+    paddingVertical: 13,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
   },
-  primaryFullPillBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  retroFullBtnText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
 });

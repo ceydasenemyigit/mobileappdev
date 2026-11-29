@@ -118,7 +118,7 @@ export function HabitDetailModal({
   onToggleDate,
   onEdit,
 }: HabitDetailModalProps) {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
   const today = useMemo(() => getTodayDateString(), []);
   const [todayYear, todayMonth] = useMemo(() => {
     const [y, m] = today.split('-').map(Number);
@@ -199,32 +199,37 @@ export function HabitDetailModal({
         style={[styles.safeArea, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        {/* Top Bar */}
         <View
           style={[
             styles.header,
-            { backgroundColor: colors.surface, borderBottomColor: colors.border },
+            { backgroundColor: colors.surface, borderBottomColor: colors.pixelBorder },
           ]}
         >
           <Pressable
             onPress={onClose}
             hitSlop={10}
-            style={[styles.roundBtn, { backgroundColor: colors.background }]}
+            style={[
+              styles.squareBtn,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+            ]}
             accessibilityLabel="Close habit detail"
           >
-            <X size={18} color={colors.espresso} />
+            <X size={18} color={colors.textPrimary} />
           </Pressable>
 
           <View style={styles.headerCenter}>
             <View
               style={[
                 styles.headerIconBadge,
-                { backgroundColor: colors.caramelSoft, borderColor: colors.border },
+                { backgroundColor: habit.color, borderColor: colors.pixelBorder },
               ]}
             >
-              <HabitIcon name={habit.icon} size={16} color={habit.color} />
+              <HabitIcon name={habit.icon} size={15} color="#FFFFFF" />
             </View>
-            <Text numberOfLines={1} style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}
+            >
               {habit.name}
             </Text>
           </View>
@@ -234,10 +239,15 @@ export function HabitDetailModal({
               onClose();
               onEdit(habit);
             }}
-            style={[styles.editPill, { backgroundColor: colors.caramelSoft }]}
+            style={[
+              styles.editBtn,
+              { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+            ]}
           >
-            <Pencil size={13} color={colors.espresso} strokeWidth={2.2} />
-            <Text style={[styles.editPillText, { color: colors.espresso }]}>Edit</Text>
+            <Pencil size={13} color={colors.textOnLight} strokeWidth={2.2} />
+            <Text style={[styles.editBtnText, { color: colors.textOnLight, fontFamily: fontPixel }]}>
+              Edit
+            </Text>
           </Pressable>
         </View>
 
@@ -246,19 +256,23 @@ export function HabitDetailModal({
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          {/* Warm Caramel / Surface Summary Tiles */}
+          {/* Stats Strip */}
           <View style={styles.statsGrid}>
             <View
               style={[
                 styles.statCard,
-                { backgroundColor: colors.caramelSoft, borderColor: colors.border },
+                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
               ]}
             >
-              <CalendarDays size={16} color={colors.espresso} strokeWidth={2.1} />
-              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>
+              <CalendarDays size={16} color={colors.textOnLight} strokeWidth={2.1} />
+              <Text
+                style={[styles.statNumber, { color: colors.textOnLight, fontFamily: fontPixel }]}
+              >
                 {monthStats.completedInMonth}
               </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+              <Text
+                style={[styles.statLabel, { color: colors.textMutedOnLight, fontFamily: fontPixel }]}
+              >
                 {MONTH_LABELS[selectedMonth]} ({monthStats.pct}%)
               </Text>
             </View>
@@ -266,29 +280,39 @@ export function HabitDetailModal({
             <View
               style={[
                 styles.statCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
-              <Flame size={16} color={habit.color} strokeWidth={2.1} />
-              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>
+              <Flame size={16} color={colors.accent} strokeWidth={2.1} />
+              <Text
+                style={[styles.statNumber, { color: colors.textPrimary, fontFamily: fontPixel }]}
+              >
                 {habit.currentStreak}d
               </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                Current Streak
+              <Text
+                style={[styles.statLabel, { color: colors.textSecondary, fontFamily: fontPixel }]}
+              >
+                Current
               </Text>
             </View>
 
             <View
               style={[
                 styles.statCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
-              <Award size={16} color={colors.espresso} strokeWidth={2.1} />
-              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>
+              <Award size={16} color={colors.accentGold} strokeWidth={2.1} />
+              <Text
+                style={[styles.statNumber, { color: colors.textPrimary, fontFamily: fontPixel }]}
+              >
                 {habit.bestStreak}d
               </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Best Streak</Text>
+              <Text
+                style={[styles.statLabel, { color: colors.textSecondary, fontFamily: fontPixel }]}
+              >
+                Best
+              </Text>
             </View>
           </View>
 
@@ -299,25 +323,25 @@ export function HabitDetailModal({
               hitSlop={10}
               style={[
                 styles.yearArrowBtn,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
-              accessibilityLabel="Previous year"
             >
-              <ChevronLeft size={18} color={colors.espresso} />
+              <ChevronLeft size={18} color={colors.textPrimary} />
             </Pressable>
 
-            <Text style={[styles.yearHeading, { color: colors.textPrimary }]}>{selectedYear}</Text>
+            <Text style={[styles.yearHeading, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              {selectedYear}
+            </Text>
 
             <Pressable
               onPress={() => setSelectedYear((y) => Math.min(todayYear + 1, y + 1))}
               hitSlop={10}
               style={[
                 styles.yearArrowBtn,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
-              accessibilityLabel="Next year"
             >
-              <ChevronRight size={18} color={colors.espresso} />
+              <ChevronRight size={18} color={colors.textPrimary} />
             </Pressable>
           </View>
 
@@ -338,15 +362,18 @@ export function HabitDetailModal({
                   style={[
                     styles.monthTab,
                     {
-                      backgroundColor: active ? colors.espresso : colors.surface,
-                      borderColor: active ? colors.espresso : colors.border,
+                      backgroundColor: active ? colors.surfaceLight : colors.surface,
+                      borderColor: colors.pixelBorder,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.monthTabText,
-                      { color: active ? colors.espressoText : colors.textSecondary },
+                      {
+                        color: active ? colors.textOnLight : colors.textSecondary,
+                        fontFamily: fontPixel,
+                      },
                     ]}
                   >
                     {label}
@@ -357,8 +384,8 @@ export function HabitDetailModal({
                       {
                         backgroundColor: hasActivity
                           ? active
-                            ? colors.caramel
-                            : habit.color
+                            ? habit.color
+                            : colors.accent
                           : 'transparent',
                       },
                     ]}
@@ -368,25 +395,38 @@ export function HabitDetailModal({
             })}
           </ScrollView>
 
-          {/* Full Monthly Calendar Grid Card */}
+          {/* Full Monthly Calendar Grid */}
           <View
             style={[
               styles.calendarCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
             <View style={styles.calendarCardHeader}>
-              <Text style={[styles.calendarMonthTitle, { color: colors.textPrimary }]}>
+              <Text
+                style={[
+                  styles.calendarMonthTitle,
+                  { color: colors.surfaceLight, fontFamily: fontPixel },
+                ]}
+              >
                 {FULL_MONTH_NAMES[selectedMonth]} {selectedYear}
               </Text>
-              <Text style={[styles.calendarCountText, { color: colors.textSecondary }]}>
-                {monthStats.completedInMonth} / {monthStats.daysInMonth} days
+              <Text
+                style={[
+                  styles.calendarCountText,
+                  { color: colors.accent, fontFamily: fontPixel },
+                ]}
+              >
+                {monthStats.completedInMonth}/{monthStats.daysInMonth}
               </Text>
             </View>
 
             <View style={styles.weekdayRow}>
               {WEEKDAY_HEADERS.map((wd) => (
-                <Text key={wd} style={[styles.weekdayLabel, { color: colors.textSecondary }]}>
+                <Text
+                  key={wd}
+                  style={[styles.weekdayLabel, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                >
                   {wd}
                 </Text>
               ))}
@@ -415,32 +455,25 @@ export function HabitDetailModal({
                           {
                             backgroundColor: completed
                               ? habit.color
-                              : cell.isToday
-                                ? colors.caramelSoft
-                                : cell.isFuture
-                                  ? 'transparent'
-                                  : colors.background,
-                            borderColor: cell.isToday
-                              ? colors.espresso
-                              : completed
-                                ? habit.color
-                                : colors.border,
-                            borderWidth: cell.isToday ? 2 : 1,
-                            borderStyle: cell.isFuture ? 'dashed' : 'solid',
-                            opacity: cell.isFuture ? 0.36 : pressed ? 0.78 : 1,
+                              : cell.isFuture
+                                ? '#152015'
+                                : colors.surfaceElevated,
+                            borderColor: cell.isToday ? colors.accentGold : colors.pixelBorder,
+                            borderWidth: 2,
+                            opacity: cell.isFuture ? 0.35 : pressed ? 0.78 : 1,
                           },
                         ]}
-                        accessibilityLabel={`${habit.name} on ${cell.date}`}
                       >
                         <Text
                           style={[
                             styles.dayCellNumber,
                             {
                               color: completed
-                                ? '#FFFDF9'
+                                ? '#FFFFFF'
                                 : cell.isFuture
                                   ? colors.textMuted
                                   : colors.textPrimary,
+                              fontFamily: fontPixel,
                             },
                           ]}
                         >
@@ -454,7 +487,7 @@ export function HabitDetailModal({
             </View>
 
             <Text style={[styles.calendarHint, { color: colors.textSecondary }]}>
-              Tap any past date or today to update your log. Future dates unlock as each day arrives.
+              Tap any past date or today to toggle completion. Future dates unlock automatically.
             </Text>
           </View>
         </ScrollView>
@@ -464,25 +497,22 @@ export function HabitDetailModal({
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
+  flex: { flex: 1 },
+  safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: 3,
     gap: 10,
   },
-  roundBtn: {
+  squareBtn: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: 6,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -496,57 +526,36 @@ const styles = StyleSheet.create({
   headerIconBadge: {
     width: 28,
     height: 28,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: 5,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  editPill: {
+  headerTitle: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  editBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 2,
   },
-  editPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 36,
-    gap: 16,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 10,
-  },
+  editBtnText: { fontSize: 12, fontWeight: '700' },
+  content: { padding: 16, paddingBottom: 36, gap: 14 },
+  statsGrid: { flexDirection: 'row', gap: 8 },
   statCard: {
     flex: 1,
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
     alignItems: 'center',
     gap: 4,
   },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    marginTop: 2,
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
+  statNumber: { fontSize: 20, fontWeight: '700', marginTop: 2 },
+  statLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center' },
   yearSwitcherRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -556,95 +565,52 @@ const styles = StyleSheet.create({
   yearArrowBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  yearHeading: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  monthTabsRow: {
-    gap: 8,
-    paddingHorizontal: 2,
-    paddingBottom: 2,
-  },
+  yearHeading: { fontSize: 18, fontWeight: '700' },
+  monthTabsRow: { gap: 6, paddingHorizontal: 2, paddingBottom: 2 },
   monthTab: {
-    width: 56,
-    paddingVertical: 10,
-    borderRadius: 999,
-    borderWidth: 1,
+    width: 54,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
-  monthTabText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  monthTabDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-  },
+  monthTabText: { fontSize: 12, fontWeight: '700' },
+  monthTabDot: { width: 5, height: 5, borderRadius: 1 },
   calendarCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 14,
+    gap: 10,
   },
   calendarCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  calendarMonthTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  calendarCountText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  weekdayRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  weekdayLabel: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  weeksColumn: {
-    gap: 7,
-  },
-  weekRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  dayCellSpacer: {
-    flex: 1,
-    aspectRatio: 1,
-  },
+  calendarMonthTitle: { fontSize: 15, fontWeight: '700' },
+  calendarCountText: { fontSize: 12, fontWeight: '700' },
+  weekdayRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  weekdayLabel: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '700' },
+  weeksColumn: { gap: 6 },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 5 },
+  dayCellSpacer: { flex: 1, aspectRatio: 1 },
   dayCell: {
     flex: 1,
     aspectRatio: 1,
-    borderRadius: 10,
+    borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayCellNumber: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  calendarHint: {
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-    marginTop: 4,
-  },
+  dayCellNumber: { fontSize: 12, fontWeight: '700' },
+  calendarHint: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 4 },
 });

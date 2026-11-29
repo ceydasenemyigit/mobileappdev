@@ -5,7 +5,7 @@ import { BarChart3, BookOpen, Calendar, CheckCircle2 } from 'lucide-react-native
 import { useAppTheme } from '@/theme';
 
 export default function TabsLayout() {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
 
   return (
     <Tabs
@@ -14,15 +14,22 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.tabIconActive,
         tabBarInactiveTintColor: colors.tabIconInactive,
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
+          fontFamily: fontPixel,
+          fontSize: 10,
+          fontWeight: '700',
           marginTop: 2,
-          letterSpacing: 0.2,
+          letterSpacing: 0.4,
         },
         tabBarStyle: {
           backgroundColor: colors.tabBarBackground,
-          borderTopColor: colors.tabBarBorder,
-          borderTopWidth: 1,
+          borderTopColor: colors.pixelBorder,
+          borderTopWidth: 3,
+          borderLeftWidth: 2,
+          borderRightWidth: 2,
+          borderLeftColor: colors.pixelBorder,
+          borderRightColor: colors.pixelBorder,
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 16,
           elevation: 0,
           shadowOpacity: 0,
           height: Platform.OS === 'ios' ? 84 : 66,
@@ -36,7 +43,7 @@ export default function TabsLayout() {
         options={{
           title: 'Journal',
           tabBarIcon: ({ color, size }) => (
-            <Calendar color={color} size={size - 1} strokeWidth={2} />
+            <Calendar color={color} size={size - 2} strokeWidth={2.2} />
           ),
         }}
       />
@@ -45,7 +52,7 @@ export default function TabsLayout() {
         options={{
           title: 'Habits',
           tabBarIcon: ({ color, size }) => (
-            <CheckCircle2 color={color} size={size - 1} strokeWidth={2} />
+            <CheckCircle2 color={color} size={size - 2} strokeWidth={2.2} />
           ),
         }}
       />
@@ -54,7 +61,7 @@ export default function TabsLayout() {
         options={{
           title: 'Shelf',
           tabBarIcon: ({ color, size }) => (
-            <BookOpen color={color} size={size - 1} strokeWidth={2} />
+            <BookOpen color={color} size={size - 2} strokeWidth={2.2} />
           ),
         }}
       />
@@ -63,7 +70,7 @@ export default function TabsLayout() {
         options={{
           title: 'Insights',
           tabBarIcon: ({ color, size }) => (
-            <BarChart3 color={color} size={size - 1} strokeWidth={2} />
+            <BarChart3 color={color} size={size - 2} strokeWidth={2.2} />
           ),
         }}
       />

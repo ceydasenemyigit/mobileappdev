@@ -44,7 +44,7 @@ export function JournalEditorModal({
   onSave,
   onDelete,
 }: JournalEditorModalProps) {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
   const { suppressNextLock } = useAppLock();
 
   const [title, setTitle] = useState('');
@@ -96,7 +96,7 @@ export function JournalEditorModal({
     try {
       await onSave({
         date,
-        title: title.trim() || 'A quiet note',
+        title: title.trim() || 'Forest Note',
         content: content.trim(),
         mood,
         photo_uri: photoUri,
@@ -135,18 +135,26 @@ export function JournalEditorModal({
       onRequestClose={onClose}
     >
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: colors.surface }]}
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        {/* Top Bar */}
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: colors.surface, borderBottomColor: colors.pixelBorder },
+          ]}
+        >
           <Pressable onPress={onClose} hitSlop={10} style={styles.headerSideButton}>
-            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
+            <Text style={[styles.cancelText, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+              Cancel
+            </Text>
           </Pressable>
 
           <View style={styles.headerCenter}>
-            <Text style={[styles.headerKicker, { color: colors.textSecondary }]}>MY DAY</Text>
-            <Text style={[styles.headerDate, { color: colors.textPrimary }]}>
+            <Text style={[styles.headerKicker, { color: colors.accent, fontFamily: fontPixel }]}>
+              MY DAY
+            </Text>
+            <Text style={[styles.headerDate, { color: colors.textPrimary, fontFamily: fontPixel }]}>
               {formatDisplayDate(date)}
             </Text>
           </View>
@@ -163,8 +171,9 @@ export function JournalEditorModal({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Mood Picker */}
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>HOW IT FELT</Text>
+            <Text style={[styles.sectionLabel, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              MOOD
+            </Text>
             <View style={styles.moodRow}>
               {MOOD_OPTIONS.map((option) => {
                 const selected = mood === option.value;
@@ -175,15 +184,18 @@ export function JournalEditorModal({
                     style={[
                       styles.moodChip,
                       {
-                        backgroundColor: selected ? colors.espresso : colors.background,
-                        borderColor: selected ? colors.espresso : colors.border,
+                        backgroundColor: selected ? option.color : colors.surface,
+                        borderColor: colors.pixelBorder,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.moodNumber,
-                        { color: selected ? colors.espressoText : colors.textPrimary },
+                        {
+                          color: selected ? '#111611' : colors.textPrimary,
+                          fontFamily: fontPixel,
+                        },
                       ]}
                     >
                       {option.value}
@@ -191,7 +203,10 @@ export function JournalEditorModal({
                     <Text
                       style={[
                         styles.moodLabel,
-                        { color: selected ? colors.espressoText : colors.textSecondary },
+                        {
+                          color: selected ? '#111611' : colors.textSecondary,
+                          fontFamily: fontPixel,
+                        },
                       ]}
                     >
                       {option.shortLabel}
@@ -201,28 +216,32 @@ export function JournalEditorModal({
               })}
             </View>
 
-            {/* Warm Cream Paper Card */}
             <View
               style={[
-                styles.paperCard,
-                { backgroundColor: colors.background, borderColor: colors.border },
+                styles.titleBanner,
+                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
               ]}
             >
               <TextInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Give today a title..."
-                placeholderTextColor={colors.textMuted}
-                style={[styles.titleInput, { color: colors.textPrimary }]}
+                placeholder="Entry Title"
+                placeholderTextColor={colors.textMutedOnLight}
+                style={[styles.titleInput, { color: colors.textOnLight, fontFamily: fontPixel }]}
                 maxLength={120}
               />
+            </View>
 
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
+            <View
+              style={[
+                styles.editorCard,
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+              ]}
+            >
               <TextInput
                 value={content}
                 onChangeText={setContent}
-                placeholder="Write freely about how your day unfolded — small moments, conversations, reflections, or wins worth remembering..."
+                placeholder="Write something..."
                 placeholderTextColor={colors.textMuted}
                 multiline
                 textAlignVertical="top"
@@ -230,74 +249,71 @@ export function JournalEditorModal({
               />
             </View>
 
-            {/* Optional Photo Attachment */}
             <View style={styles.photoSection}>
-              <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-                PHOTO MEMORY (OPTIONAL)
-              </Text>
-
               {photoUri ? (
-                <View
-                  style={[
-                    styles.photoPreviewCard,
-                    { backgroundColor: colors.background, borderColor: colors.border },
-                  ]}
-                >
+                <View style={[styles.photoPreviewCard, { borderColor: colors.pixelBorder }]}>
                   <Image source={{ uri: photoUri }} style={styles.photoPreview} resizeMode="cover" />
                   <Pressable
                     onPress={() => setPhotoUri(null)}
-                    style={[styles.removePhotoBtn, { backgroundColor: colors.surface }]}
+                    style={[
+                      styles.removePhotoBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                    ]}
                     accessibilityLabel="Remove photo"
                   >
-                    <X size={16} color={colors.espresso} />
+                    <X size={16} color={colors.textPrimary} />
                   </Pressable>
                 </View>
               ) : (
                 <Pressable
                   onPress={handlePickPhoto}
-                  style={({ pressed }) => [
+                  style={[
                     styles.addPhotoButton,
-                    {
-                      backgroundColor: pressed ? colors.caramelSoft : colors.background,
-                      borderColor: colors.border,
-                    },
+                    { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                   ]}
                 >
-                  <ImagePlus size={18} color={colors.espresso} strokeWidth={1.9} />
-                  <Text style={[styles.addPhotoText, { color: colors.textSecondary }]}>
-                    Attach a photo from your day
+                  <ImagePlus size={18} color={colors.accent} strokeWidth={2} />
+                  <Text
+                    style={[
+                      styles.addPhotoText,
+                      { color: colors.textSecondary, fontFamily: fontPixel },
+                    ]}
+                  >
+                    Attach a photo memory
                   </Text>
                 </Pressable>
               )}
             </View>
 
-            {/* Full-Width Pill Save CTA */}
             <Pressable
               onPress={handleSavePress}
               disabled={saving}
-              style={({ pressed }) => [
-                styles.savePillBtn,
-                { backgroundColor: colors.espresso, opacity: saving || pressed ? 0.82 : 1 },
+              style={[
+                styles.submitBtn,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: colors.pixelBorder,
+                  opacity: saving ? 0.65 : 1,
+                },
               ]}
             >
-              <Text style={[styles.savePillText, { color: colors.espressoText }]}>
-                {saving ? 'Saving Entry...' : 'Save Journal Entry'}
+              <Text style={[styles.submitText, { color: colors.primaryText, fontFamily: fontPixel }]}>
+                {saving ? 'Saving...' : 'Submit'}
               </Text>
             </Pressable>
 
             {existingEntry && onDelete ? (
               <Pressable
                 onPress={handleDeletePress}
-                style={({ pressed }) => [
+                style={[
                   styles.deleteButton,
-                  {
-                    backgroundColor: pressed ? colors.dangerSoft : 'transparent',
-                    borderColor: colors.border,
-                  },
+                  { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
                 ]}
               >
                 <Trash2 size={16} color={colors.danger} />
-                <Text style={[styles.deleteText, { color: colors.danger }]}>Delete Entry</Text>
+                <Text style={[styles.deleteText, { color: colors.danger, fontFamily: fontPixel }]}>
+                  Delete Entry
+                </Text>
               </Pressable>
             ) : null}
           </ScrollView>
@@ -308,152 +324,95 @@ export function JournalEditorModal({
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
+  flex: { flex: 1 },
+  safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 3,
   },
-  headerSideButton: {
-    minWidth: 64,
-  },
-  cancelText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  headerCenter: {
-    alignItems: 'center',
-  },
-  headerKicker: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.8,
-  },
-  headerDate: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  scrollContent: {
-    padding: 18,
-    paddingBottom: 40,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-    marginBottom: 10,
-  },
-  moodRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 20,
-  },
+  headerSideButton: { minWidth: 64 },
+  cancelText: { fontSize: 13, fontWeight: '700' },
+  headerCenter: { alignItems: 'center' },
+  headerKicker: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
+  headerDate: { fontSize: 13, fontWeight: '700', marginTop: 2 },
+  scrollContent: { padding: 16, paddingBottom: 40 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 8 },
+  moodRow: { flexDirection: 'row', gap: 6, marginBottom: 18 },
   moodChip: {
     flex: 1,
     alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  moodNumber: { fontSize: 14, fontWeight: '700' },
+  moodLabel: { fontSize: 9, fontWeight: '700', marginTop: 2 },
+  titleBanner: {
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 4,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
+    marginBottom: 10,
   },
-  moodNumber: {
-    fontSize: 15,
-    fontWeight: '700',
+  titleInput: { fontSize: 16, fontWeight: '700' },
+  editorCard: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 14,
+    marginBottom: 16,
   },
-  moodLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  paperCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 18,
-    marginBottom: 20,
-  },
-  titleInput: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    paddingVertical: 4,
-  },
-  divider: {
-    height: 1,
-    marginVertical: 12,
-  },
-  contentInput: {
-    fontSize: 15,
-    lineHeight: 24,
-    minHeight: 200,
-  },
-  photoSection: {
-    marginBottom: 22,
-  },
+  contentInput: { fontSize: 15, lineHeight: 24, minHeight: 200 },
+  photoSection: { marginBottom: 18 },
   addPhotoButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    paddingVertical: 16,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingVertical: 14,
   },
-  addPhotoText: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  photoPreviewCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  photoPreview: {
-    width: '100%',
-    height: 190,
-  },
+  addPhotoText: { fontSize: 12, fontWeight: '700' },
+  photoPreviewCard: { borderRadius: 8, borderWidth: 2, overflow: 'hidden', position: 'relative' },
+  photoPreview: { width: '100%', height: 180 },
   removePhotoBtn: {
     position: 'absolute',
     top: 10,
     right: 10,
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: 4,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  savePillBtn: {
+  submitBtn: {
     width: '100%',
-    paddingVertical: 15,
-    borderRadius: 999,
+    paddingVertical: 14,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     marginBottom: 12,
   },
-  savePillText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  submitText: { fontSize: 14, fontWeight: '700' },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingVertical: 13,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingVertical: 12,
   },
-  deleteText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  deleteText: { fontSize: 13, fontWeight: '700' },
 });

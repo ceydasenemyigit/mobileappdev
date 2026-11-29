@@ -40,7 +40,7 @@ export function MediaEditorModal({
   onSave,
   onDelete,
 }: MediaEditorModalProps) {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
   const { suppressNextLock } = useAppLock();
 
   const [type, setType] = useState<MediaType>(defaultType);
@@ -114,7 +114,7 @@ export function MediaEditorModal({
       return;
     }
     if (!DATE_REGEX.test(completedDate.trim())) {
-      Alert.alert('Invalid Date', 'Please use YYYY-MM-DD format (for example, 2026-11-27).');
+      Alert.alert('Invalid Date', 'Please use YYYY-MM-DD format (for example, 2026-11-29).');
       return;
     }
 
@@ -173,16 +173,23 @@ export function MediaEditorModal({
       onRequestClose={onClose}
     >
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: colors.surface }]}
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: colors.surface, borderBottomColor: colors.pixelBorder },
+          ]}
+        >
           <Pressable onPress={onClose} hitSlop={10} style={styles.headerSide}>
-            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
+            <Text style={[styles.cancelText, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+              Cancel
+            </Text>
           </Pressable>
 
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
-            {existingItem ? 'Edit Archive Entry' : 'Add to Shelf'}
+          <Text style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+            {existingItem ? 'EDIT ENTRY' : 'ADD TO SHELF'}
           </Text>
 
           <View style={styles.headerSide} />
@@ -197,8 +204,9 @@ export function MediaEditorModal({
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Type Segmented Picker */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>FORMAT</Text>
+            <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              FORMAT
+            </Text>
             <View style={styles.typeRow}>
               {typeOptions.map(({ value, label, Icon }) => {
                 const selected = type === value;
@@ -207,21 +215,24 @@ export function MediaEditorModal({
                     key={value}
                     onPress={() => setType(value)}
                     style={[
-                      styles.typePill,
+                      styles.typeBtn,
                       {
-                        backgroundColor: selected ? colors.espresso : colors.background,
-                        borderColor: selected ? colors.espresso : colors.border,
+                        backgroundColor: selected ? colors.surfaceLight : colors.surface,
+                        borderColor: colors.pixelBorder,
                       },
                     ]}
                   >
                     <Icon
-                      size={15}
-                      color={selected ? colors.espressoText : colors.textSecondary}
+                      size={14}
+                      color={selected ? colors.textOnLight : colors.textSecondary}
                     />
                     <Text
                       style={[
                         styles.typeText,
-                        { color: selected ? colors.espressoText : colors.textPrimary },
+                        {
+                          color: selected ? colors.textOnLight : colors.textPrimary,
+                          fontFamily: fontPixel,
+                        },
                       ]}
                     >
                       {label}
@@ -231,88 +242,104 @@ export function MediaEditorModal({
               })}
             </View>
 
-            {/* Cover Art Picker */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
+            <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
               COVER IMAGE (OPTIONAL)
             </Text>
             <View style={styles.coverRow}>
               {coverUri ? (
                 <View style={styles.coverPreviewWrap}>
-                  <Image source={{ uri: coverUri }} style={styles.coverThumb} resizeMode="cover" />
+                  <Image
+                    source={{ uri: coverUri }}
+                    style={[styles.coverThumb, { borderColor: colors.pixelBorder }]}
+                    resizeMode="cover"
+                  />
                   <Pressable
                     onPress={() => setCoverUri(null)}
-                    style={[styles.removeCoverBtn, { backgroundColor: colors.surface }]}
-                    accessibilityLabel="Remove cover image"
+                    style={[
+                      styles.removeCoverBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                    ]}
                   >
-                    <X size={14} color={colors.espresso} />
+                    <X size={13} color={colors.textPrimary} />
                   </Pressable>
                 </View>
               ) : null}
 
               <Pressable
                 onPress={handlePickCover}
-                style={({ pressed }) => [
+                style={[
                   styles.pickCoverBtn,
-                  {
-                    backgroundColor: pressed ? colors.caramelSoft : colors.background,
-                    borderColor: colors.border,
-                  },
+                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                 ]}
               >
-                <ImagePlus size={18} color={colors.espresso} strokeWidth={1.9} />
+                <ImagePlus size={18} color={colors.accent} strokeWidth={2} />
                 <View style={styles.pickCoverTextCol}>
-                  <Text style={[styles.pickCoverTitle, { color: colors.textPrimary }]}>
-                    {coverUri ? 'Change Cover Image' : 'Upload Book Cover or Poster'}
+                  <Text
+                    style={[
+                      styles.pickCoverTitle,
+                      { color: colors.textPrimary, fontFamily: fontPixel },
+                    ]}
+                  >
+                    {coverUri ? 'Change Cover' : 'Upload Cover'}
                   </Text>
                   <Text style={[styles.pickCoverHint, { color: colors.textSecondary }]}>
-                    Leave blank for a cozy caramel/espresso cover
+                    Blank uses a retro forest cover
                   </Text>
                 </View>
               </Pressable>
             </View>
 
-            {/* Title & Creator */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>TITLE</Text>
+            <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              TITLE
+            </Text>
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder={type === 'book' ? 'e.g., Piranesi' : 'e.g., Past Lives'}
+              placeholder={type === 'book' ? 'e.g., Piranesi' : 'e.g., My Neighbor Totoro'}
               placeholderTextColor={colors.textMuted}
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.pixelBorder,
                   color: colors.textPrimary,
                 },
               ]}
             />
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
+            <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
               {type === 'book' ? 'AUTHOR' : 'DIRECTOR / CREATOR'}
             </Text>
             <TextInput
               value={creator}
               onChangeText={setCreator}
-              placeholder={type === 'book' ? 'e.g., Susanna Clarke' : 'e.g., Celine Song'}
+              placeholder={type === 'book' ? 'e.g., Susanna Clarke' : 'e.g., Hayao Miyazaki'}
               placeholderTextColor={colors.textMuted}
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.pixelBorder,
                   color: colors.textPrimary,
                 },
               ]}
             />
 
-            {/* Completion Date */}
             <View style={styles.dateLabelRow}>
-              <Text style={[styles.label, { color: colors.textSecondary, marginBottom: 0 }]}>
+              <Text
+                style={[
+                  styles.label,
+                  { color: colors.surfaceLight, fontFamily: fontPixel, marginBottom: 0 },
+                ]}
+              >
                 COMPLETION DATE
               </Text>
               <Pressable onPress={() => setCompletedDate(getTodayDateString())} hitSlop={8}>
-                <Text style={[styles.todayShortcut, { color: colors.espresso }]}>Set Today</Text>
+                <Text
+                  style={[styles.todayShortcut, { color: colors.accent, fontFamily: fontPixel }]}
+                >
+                  Set Today
+                </Text>
               </Pressable>
             </View>
             <TextInput
@@ -324,53 +351,57 @@ export function MediaEditorModal({
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.pixelBorder,
                   color: colors.textPrimary,
                 },
               ]}
             />
 
-            {/* Interactive 1–5 Star Rating */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>RATING</Text>
+            <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              RATING
+            </Text>
             <View
               style={[
                 styles.ratingCard,
-                { backgroundColor: colors.background, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
               <View style={styles.starsRow}>
                 {[1, 2, 3, 4, 5].map((value) => {
                   const filled = value <= rating;
                   return (
-                    <Pressable
-                      key={value}
-                      onPress={() => setRating(value)}
-                      hitSlop={6}
-                      accessibilityLabel={`Rate ${value} out of 5 stars`}
-                    >
+                    <Pressable key={value} onPress={() => setRating(value)} hitSlop={6}>
                       <Star
-                        size={28}
-                        color={filled ? colors.espresso : colors.caramel}
-                        fill={filled ? colors.espresso : 'transparent'}
+                        size={26}
+                        color={filled ? colors.accentGold : colors.textMuted}
+                        fill={filled ? colors.accentGold : 'transparent'}
                         strokeWidth={1.8}
                       />
                     </Pressable>
                   );
                 })}
               </View>
-              <Text style={[styles.ratingValue, { color: colors.textPrimary }]}>{rating} / 5</Text>
+              <Text
+                style={[styles.ratingValue, { color: colors.accentGold, fontFamily: fontPixel }]}
+              >
+                {rating}/5
+              </Text>
             </View>
 
-            {/* Favorite Quote */}
             <View style={styles.quoteLabelRow}>
-              <Quote size={13} color={colors.espresso} strokeWidth={2.2} />
-              <Text style={[styles.label, { color: colors.textPrimary, marginBottom: 0 }]}>
+              <Quote size={13} color={colors.accent} strokeWidth={2.2} />
+              <Text
+                style={[
+                  styles.label,
+                  { color: colors.surfaceLight, fontFamily: fontPixel, marginBottom: 0 },
+                ]}
+              >
                 FAVORITE QUOTE / LINE
               </Text>
             </View>
             <Text style={[styles.quoteSubHint, { color: colors.textSecondary }]}>
-              Saved quotes appear in your Home “Daily Quote” banner and Quotes Jar.
+              Saved quotes appear in your Insights Quotes Jar.
             </Text>
             <TextInput
               value={favoriteQuote}
@@ -382,59 +413,62 @@ export function MediaEditorModal({
               style={[
                 styles.multilineInput,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.pixelBorder,
                   color: colors.textPrimary,
                 },
               ]}
             />
 
-            {/* Optional Personal Notes */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>NOTES (OPTIONAL)</Text>
+            <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              NOTES (OPTIONAL)
+            </Text>
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              placeholder="Brief reflections or why you loved it..."
+              placeholder="Brief reflections..."
               placeholderTextColor={colors.textMuted}
               multiline
               textAlignVertical="top"
               style={[
                 styles.notesInput,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.pixelBorder,
                   color: colors.textPrimary,
                 },
               ]}
             />
 
-            {/* Full-Width Pill Save CTA */}
             <Pressable
               onPress={handleSavePress}
               disabled={saving}
-              style={({ pressed }) => [
-                styles.savePillBtn,
-                { backgroundColor: colors.espresso, opacity: saving || pressed ? 0.82 : 1 },
+              style={[
+                styles.saveBtn,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: colors.pixelBorder,
+                  opacity: saving ? 0.65 : 1,
+                },
               ]}
             >
-              <Text style={[styles.savePillText, { color: colors.espressoText }]}>
-                {saving ? 'Saving...' : existingItem ? 'Save Changes' : 'Save to Shelf'}
+              <Text style={[styles.saveBtnText, { color: colors.primaryText, fontFamily: fontPixel }]}>
+                {saving ? 'Saving...' : 'Save Entry'}
               </Text>
             </Pressable>
 
             {existingItem && onDelete ? (
               <Pressable
                 onPress={handleDeletePress}
-                style={({ pressed }) => [
+                style={[
                   styles.deleteButton,
-                  {
-                    backgroundColor: pressed ? colors.dangerSoft : 'transparent',
-                    borderColor: colors.border,
-                  },
+                  { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
                 ]}
               >
                 <Trash2 size={16} color={colors.danger} />
-                <Text style={[styles.deleteText, { color: colors.danger }]}>Remove from Shelf</Text>
+                <Text style={[styles.deleteText, { color: colors.danger, fontFamily: fontPixel }]}>
+                  Remove from Shelf
+                </Text>
               </Pressable>
             ) : null}
           </ScrollView>
@@ -445,81 +479,45 @@ export function MediaEditorModal({
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
+  flex: { flex: 1 },
+  safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: 14,
-    borderBottomWidth: 1,
+    borderBottomWidth: 3,
   },
-  headerSide: {
-    minWidth: 64,
-  },
-  cancelText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  content: {
-    padding: 18,
-    paddingBottom: 42,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-    marginBottom: 8,
-  },
-  typeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 20,
-  },
-  typePill: {
+  headerSide: { minWidth: 64 },
+  cancelText: { fontSize: 13, fontWeight: '700' },
+  headerTitle: { fontSize: 14, fontWeight: '700', letterSpacing: 1 },
+  content: { padding: 16, paddingBottom: 42 },
+  label: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 8 },
+  typeRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  typeBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 11,
-    borderRadius: 999,
-    borderWidth: 1,
+    paddingVertical: 10,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
   },
-  typeText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  coverRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 20,
-  },
-  coverPreviewWrap: {
-    position: 'relative',
-  },
-  coverThumb: {
-    width: 64,
-    height: 92,
-    borderRadius: 12,
-  },
+  typeText: { fontSize: 12, fontWeight: '700' },
+  coverRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
+  coverPreviewWrap: { position: 'relative' },
+  coverThumb: { width: 62, height: 88, borderRadius: 6, borderWidth: 2 },
   removeCoverBtn: {
     position: 'absolute',
     top: -6,
     right: -6,
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: 4,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -528,30 +526,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: 'dashed',
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     paddingHorizontal: 14,
-    paddingVertical: 16,
+    paddingVertical: 14,
   },
-  pickCoverTextCol: {
-    flex: 1,
-  },
-  pickCoverTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  pickCoverHint: {
-    fontSize: 12,
-    marginTop: 2,
-  },
+  pickCoverTextCol: { flex: 1 },
+  pickCoverTitle: { fontSize: 13, fontWeight: '700' },
+  pickCoverHint: { fontSize: 12, marginTop: 2 },
   input: {
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 6,
+    borderWidth: 2,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 11,
     fontSize: 15,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   dateLabelRow: {
     flexDirection: 'row',
@@ -559,80 +549,61 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  todayShortcut: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  todayShortcut: { fontSize: 11, fontWeight: '700' },
   ratingCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 20,
-  },
-  starsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  ratingValue: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  quoteLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  quoteSubHint: {
-    fontSize: 12,
-    marginBottom: 8,
-  },
-  multilineInput: {
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    lineHeight: 22,
-    minHeight: 100,
+    paddingVertical: 11,
     marginBottom: 18,
   },
-  notesInput: {
-    borderRadius: 16,
-    borderWidth: 1,
+  starsRow: { flexDirection: 'row', gap: 10 },
+  ratingValue: { fontSize: 14, fontWeight: '700' },
+  quoteLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  quoteSubHint: { fontSize: 12, marginBottom: 8 },
+  multilineInput: {
+    borderRadius: 6,
+    borderWidth: 2,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 11,
+    fontSize: 15,
+    lineHeight: 22,
+    minHeight: 96,
+    marginBottom: 16,
+  },
+  notesInput: {
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     fontSize: 14,
     lineHeight: 21,
-    minHeight: 82,
-    marginBottom: 22,
+    minHeight: 78,
+    marginBottom: 20,
   },
-  savePillBtn: {
+  saveBtn: {
     width: '100%',
-    paddingVertical: 15,
-    borderRadius: 999,
+    paddingVertical: 14,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     marginBottom: 12,
   },
-  savePillText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  saveBtnText: { fontSize: 14, fontWeight: '700' },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingVertical: 13,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingVertical: 12,
   },
-  deleteText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  deleteText: { fontSize: 13, fontWeight: '700' },
 });

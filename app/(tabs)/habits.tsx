@@ -16,13 +16,13 @@ import {
   Flame,
   Pencil,
   Plus,
-  Sparkles,
   Trash2,
 } from 'lucide-react-native';
 
 import { HabitDetailModal } from '@/components/HabitDetailModal';
 import { HabitEditorModal } from '@/components/HabitEditorModal';
 import { HabitIcon } from '@/components/HabitIcon';
+import { PixelCat, PixelLeaf } from '@/components/PixelArt';
 import {
   addDaysToDateString,
   createHabit,
@@ -36,11 +36,11 @@ import { useAppTheme } from '@/theme';
 import type { CreateHabitInput, DateString, Habit, HabitWithStats } from '@/types';
 
 const SUGGESTED_HABITS = [
-  { name: 'Read 20 min', icon: 'Book', color: '#6B4E3D' },
-  { name: 'Hydrate', icon: 'Droplets', color: '#9C6B4E' },
-  { name: 'Workout', icon: 'Dumbbell', color: '#8C7262' },
-  { name: 'Deep Focus', icon: 'Brain', color: '#7D5A4F' },
-  { name: 'Evening Walk', icon: 'Footprints', color: '#B68D65' },
+  { name: 'Read 20 min', icon: 'Book', color: '#4E734D' },
+  { name: 'Hydrate', icon: 'Droplets', color: '#6A8EAE' },
+  { name: 'Workout', icon: 'Dumbbell', color: '#C9845B' },
+  { name: 'Deep Focus', icon: 'Brain', color: '#B57A9E' },
+  { name: 'Forest Walk', icon: 'Footprints', color: '#8AA86B' },
 ] as const;
 
 interface DayCellInfo {
@@ -51,10 +51,6 @@ interface DayCellInfo {
   isFuture: boolean;
 }
 
-/**
- * Builds the 14-day rolling window centered around Today:
- * Previous 7 days (-7..-1), Today (0), and Next 6 days (+1..+6).
- */
 function buildRolling14DayWindow(today: DateString): DayCellInfo[] {
   const days: DayCellInfo[] = [];
   for (let offset = -7; offset <= 6; offset += 1) {
@@ -74,7 +70,7 @@ function buildRolling14DayWindow(today: DateString): DayCellInfo[] {
 }
 
 export default function HabitsScreen() {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
   const today = useMemo(() => getTodayDateString(), []);
   const rollingWindow = useMemo(() => buildRolling14DayWindow(today), [today]);
 
@@ -168,35 +164,48 @@ export default function HabitsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Editorial Header */}
-        <View style={styles.headerBlock}>
-          <Text style={[styles.kicker, { color: colors.textSecondary }]}>DAILY RITUALS</Text>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Habit Tracker</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {habits.length > 0
-              ? `${completedTodayCount} of ${habits.length} completed today`
-              : 'Build quiet consistency, one cup and one day at a time'}
-          </Text>
-        </View>
+        {/* Pixel Title Banner */}
+        <View
+          style={[
+            styles.titleBanner,
+            { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+          ]}
+        >
+          <View style={styles.titleLeft}>
+            <PixelLeaf size={20} />
+            <View>
+              <Text style={[styles.kicker, { color: colors.textMutedOnLight, fontFamily: fontPixel }]}>
+                DAILY QUESTS
+              </Text>
+              <Text style={[styles.title, { color: colors.textOnLight, fontFamily: fontPixel }]}>
+                HABIT TRACKER
+              </Text>
+            </View>
+          </View>
 
-        {/* Full-Width Pill Primary Add CTA when habits exist */}
-        {habits.length > 0 ? (
           <Pressable
             onPress={() => handleOpenCreate()}
             style={({ pressed }) => [
-              styles.primaryFullPillBtn,
-              { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+              styles.addSquareBtn,
+              {
+                backgroundColor: colors.primary,
+                borderColor: colors.pixelBorder,
+                opacity: pressed ? 0.85 : 1,
+              },
             ]}
             accessibilityLabel="Add new habit"
           >
-            <Plus size={18} color={colors.espressoText} strokeWidth={2.4} />
-            <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
-              Add New Habit
-            </Text>
+            <Plus size={20} color="#FFFFFF" strokeWidth={2.6} />
           </Pressable>
-        ) : null}
+        </View>
 
-        {/* Habit Cards List */}
+        <Text style={[styles.subtitle, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+          {habits.length > 0
+            ? `${completedTodayCount}/${habits.length} COMPLETED TODAY · TAP CARD FOR CALENDAR`
+            : 'BUILD STEADY FOREST HABITS DAY BY DAY'}
+        </Text>
+
+        {/* Habit Cards */}
         {habits.length > 0 ? (
           <View style={styles.cardsColumn}>
             {habits.map((habit) => {
@@ -213,29 +222,32 @@ export default function HabitsScreen() {
                   key={habit.id}
                   style={[
                     styles.habitCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                   ]}
                 >
-                  {/* Capsule Habit Row with Square Rounded Espresso Checkbox on the Left */}
+                  {/* Top Row */}
                   <View
                     style={[
-                      styles.habitCapsuleRow,
-                      { backgroundColor: colors.background, borderColor: colors.border },
+                      styles.habitHeaderRow,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.pixelBorder,
+                      },
                     ]}
                   >
                     <Pressable
                       onPress={() => handleToggleDate(habit.id, today)}
                       style={[
-                        styles.squareCheckbox,
+                        styles.pixelCheckbox,
                         {
-                          backgroundColor: habit.completedToday ? colors.espresso : colors.surface,
-                          borderColor: habit.completedToday ? colors.espresso : colors.caramel,
+                          backgroundColor: habit.completedToday ? habit.color : colors.surface,
+                          borderColor: colors.pixelBorder,
                         },
                       ]}
                       accessibilityLabel={`Toggle ${habit.name} for today`}
                     >
                       {habit.completedToday ? (
-                        <Check size={14} color={colors.espressoText} strokeWidth={2.8} />
+                        <Check size={14} color="#FFFFFF" strokeWidth={3} />
                       ) : null}
                     </Pressable>
 
@@ -245,27 +257,34 @@ export default function HabitsScreen() {
                         styles.habitIdentity,
                         { opacity: pressed ? 0.72 : 1 },
                       ]}
-                      accessibilityLabel={`Open monthly calendar for ${habit.name}`}
                     >
                       <View
                         style={[
                           styles.iconBadge,
-                          { backgroundColor: colors.surface, borderColor: colors.border },
+                          { backgroundColor: habit.color, borderColor: colors.pixelBorder },
                         ]}
                       >
-                        <HabitIcon name={habit.icon} size={17} color={habit.color} />
+                        <HabitIcon name={habit.icon} size={16} color="#FFFFFF" />
                       </View>
                       <View style={styles.habitTextBlock}>
                         <Text
                           numberOfLines={1}
-                          style={[styles.habitName, { color: colors.textPrimary }]}
+                          style={[
+                            styles.habitName,
+                            { color: colors.textPrimary, fontFamily: fontPixel },
+                          ]}
                         >
                           {habit.name}
                         </Text>
                         <View style={styles.habitSubRow}>
-                          <CalendarDays size={11} color={colors.textSecondary} />
-                          <Text style={[styles.habitRate, { color: colors.textSecondary }]}>
-                            {consistencyPct}% past 8d · Calendar
+                          <CalendarDays size={11} color={colors.accent} />
+                          <Text
+                            style={[
+                              styles.habitRate,
+                              { color: colors.textSecondary, fontFamily: fontPixel },
+                            ]}
+                          >
+                            {consistencyPct}% · Calendar
                           </Text>
                         </View>
                       </View>
@@ -275,8 +294,10 @@ export default function HabitsScreen() {
                       <Pressable
                         onPress={() => handleOpenEdit(habit)}
                         hitSlop={8}
-                        style={[styles.smallIconBtn, { backgroundColor: colors.surface }]}
-                        accessibilityLabel={`Edit ${habit.name}`}
+                        style={[
+                          styles.smallIconBtn,
+                          { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                        ]}
                       >
                         <Pencil size={13} color={colors.textSecondary} />
                       </Pressable>
@@ -284,15 +305,17 @@ export default function HabitsScreen() {
                       <Pressable
                         onPress={() => confirmDeleteHabit(habit)}
                         hitSlop={8}
-                        style={[styles.smallIconBtn, { backgroundColor: colors.surface }]}
-                        accessibilityLabel={`Delete ${habit.name}`}
+                        style={[
+                          styles.smallIconBtn,
+                          { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                        ]}
                       >
-                        <Trash2 size={13} color={colors.textSecondary} />
+                        <Trash2 size={13} color={colors.danger} />
                       </Pressable>
                     </View>
                   </View>
 
-                  {/* Warm Caramel Habit Summary Tiles */}
+                  {/* Streak Badges */}
                   <Pressable
                     onPress={() => setSelectedDetailHabitId(habit.id)}
                     style={styles.statsRow}
@@ -300,41 +323,71 @@ export default function HabitsScreen() {
                     <View
                       style={[
                         styles.statTile,
-                        { backgroundColor: colors.caramelSoft, borderColor: colors.border },
+                        { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
                       ]}
                     >
-                      <Flame size={14} color={colors.espresso} strokeWidth={2.2} />
-                      <Text style={[styles.statValue, { color: colors.textPrimary }]}>
-                        {habit.currentStreak}
+                      <Flame size={14} color={colors.textOnLight} strokeWidth={2.2} />
+                      <Text
+                        style={[
+                          styles.statValue,
+                          { color: colors.textOnLight, fontFamily: fontPixel },
+                        ]}
+                      >
+                        {habit.currentStreak}d
                       </Text>
-                      <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                        {habit.currentStreak === 1 ? 'day streak' : 'days streak'}
+                      <Text
+                        style={[
+                          styles.statLabel,
+                          { color: colors.textMutedOnLight, fontFamily: fontPixel },
+                        ]}
+                      >
+                        current
                       </Text>
                     </View>
 
                     <View
                       style={[
                         styles.statTile,
-                        { backgroundColor: colors.caramelSoft, borderColor: colors.border },
+                        { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
                       ]}
                     >
-                      <Award size={14} color={colors.espresso} strokeWidth={2.2} />
-                      <Text style={[styles.statValue, { color: colors.textPrimary }]}>
-                        {habit.bestStreak}
+                      <Award size={14} color={colors.accentGold} strokeWidth={2.2} />
+                      <Text
+                        style={[
+                          styles.statValue,
+                          { color: colors.textPrimary, fontFamily: fontPixel },
+                        ]}
+                      >
+                        {habit.bestStreak}d
                       </Text>
-                      <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                        best streak
+                      <Text
+                        style={[
+                          styles.statLabel,
+                          { color: colors.textSecondary, fontFamily: fontPixel },
+                        ]}
+                      >
+                        best
                       </Text>
                     </View>
                   </Pressable>
 
-                  {/* 14-Day Rolling Window: Row 1 = Past 7 days | Row 2 = Today + Next 6 days */}
-                  <View style={[styles.gridContainer, { borderTopColor: colors.border }]}>
+                  {/* 14-Day Rolling Window: Past 7 + Today + Next 6 */}
+                  <View style={[styles.gridContainer, { borderTopColor: colors.surfaceElevated }]}>
                     <View style={styles.gridHeaderRow}>
-                      <Text style={[styles.gridTitle, { color: colors.textSecondary }]}>
-                        PAST 7 DAYS · TODAY · NEXT 6 DAYS
+                      <Text
+                        style={[
+                          styles.gridTitle,
+                          { color: colors.textSecondary, fontFamily: fontPixel },
+                        ]}
+                      >
+                        PAST 7 · TODAY · NEXT 6
                       </Text>
-                      <Text style={[styles.gridFraction, { color: colors.textPrimary }]}>
+                      <Text
+                        style={[
+                          styles.gridFraction,
+                          { color: colors.accent, fontFamily: fontPixel },
+                        ]}
+                      >
                         {recentDoneCount}/{pastAndTodayDays.length}
                       </Text>
                     </View>
@@ -354,28 +407,22 @@ export default function HabitsScreen() {
                                   {
                                     backgroundColor: done
                                       ? habit.color
-                                      : day.isToday
-                                        ? colors.caramelSoft
-                                        : day.isFuture
-                                          ? 'transparent'
-                                          : colors.background,
+                                      : day.isFuture
+                                        ? '#152015'
+                                        : colors.surfaceElevated,
                                     borderColor: day.isToday
-                                      ? colors.espresso
-                                      : done
-                                        ? habit.color
-                                        : colors.border,
-                                    borderWidth: day.isToday ? 2 : 1,
-                                    borderStyle: day.isFuture ? 'dashed' : 'solid',
+                                      ? colors.accentGold
+                                      : colors.pixelBorder,
+                                    borderWidth: 2,
                                     opacity: day.isFuture ? 0.36 : pressed ? 0.78 : 1,
                                   },
                                 ]}
-                                accessibilityLabel={`${habit.name} on ${day.date}${day.isToday ? ' (Today)' : day.isFuture ? ' (Upcoming)' : ''}`}
                               >
                                 {day.isToday ? (
                                   <View
                                     style={[
                                       styles.todayDot,
-                                      { backgroundColor: done ? '#FFFDF9' : colors.espresso },
+                                      { backgroundColor: colors.accentGold },
                                     ]}
                                   />
                                 ) : null}
@@ -383,7 +430,8 @@ export default function HabitsScreen() {
                                   style={[
                                     styles.dayWeekday,
                                     {
-                                      color: done ? 'rgba(255,253,249,0.85)' : colors.textSecondary,
+                                      color: done ? '#E8ECE8' : colors.textSecondary,
+                                      fontFamily: fontPixel,
                                     },
                                   ]}
                                 >
@@ -394,10 +442,11 @@ export default function HabitsScreen() {
                                     styles.dayNum,
                                     {
                                       color: done
-                                        ? '#FFFDF9'
+                                        ? '#FFFFFF'
                                         : day.isFuture
                                           ? colors.textMuted
                                           : colors.textPrimary,
+                                      fontFamily: fontPixel,
                                     },
                                   ]}
                                 >
@@ -415,36 +464,35 @@ export default function HabitsScreen() {
             })}
           </View>
         ) : (
-          /* Cozy Coffee Empty State with Quick-Start Presets */
           <View
             style={[
               styles.emptyCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={[styles.emptyIconCircle, { backgroundColor: colors.caramelSoft }]}>
-              <Sparkles size={24} color={colors.espresso} strokeWidth={1.8} />
-            </View>
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-              Start Your First Ritual
+            <PixelCat variant="sitting" size={64} />
+            <Text
+              style={[styles.emptyTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+            >
+              NO HABITS YET
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-              Track gentle daily habits and watch your consistency grow alongside your diary.
+              Create your first daily quest or quick-start with a forest preset below.
             </Text>
 
             <Pressable
               onPress={() => handleOpenCreate()}
-              style={[styles.primaryFullPillBtn, { backgroundColor: colors.espresso, marginBottom: 22 }]}
+              style={[
+                styles.emptyCtaBtn,
+                { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+              ]}
             >
-              <Plus size={17} color={colors.espressoText} strokeWidth={2.4} />
-              <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+              <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
+              <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
                 Create a Habit
               </Text>
             </Pressable>
 
-            <Text style={[styles.suggestionsLabel, { color: colors.textSecondary }]}>
-              OR QUICK-START WITH A PRESET
-            </Text>
             <View style={styles.suggestionsWrap}>
               {SUGGESTED_HABITS.map((preset) => (
                 <Pressable
@@ -452,11 +500,16 @@ export default function HabitsScreen() {
                   onPress={() => handleOpenCreate(preset)}
                   style={[
                     styles.suggestionChip,
-                    { backgroundColor: colors.background, borderColor: colors.border },
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
                   ]}
                 >
-                  <HabitIcon name={preset.icon} size={14} color={preset.color} />
-                  <Text style={[styles.suggestionText, { color: colors.textPrimary }]}>
+                  <HabitIcon name={preset.icon} size={13} color={preset.color} />
+                  <Text
+                    style={[
+                      styles.suggestionText,
+                      { color: colors.textPrimary, fontFamily: fontPixel },
+                    ]}
+                  >
                     {preset.name}
                   </Text>
                 </Pressable>
@@ -486,240 +539,152 @@ export default function HabitsScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 38,
-    gap: 16,
-  },
-  headerBlock: {
-    paddingHorizontal: 2,
-  },
-  kicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 2,
-    marginBottom: 2,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  subtitle: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  primaryFullPillBtn: {
-    width: '100%',
+  flex: { flex: 1 },
+  safeArea: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 38, gap: 14 },
+  titleBanner: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  titleLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
+  title: { fontSize: 18, fontWeight: '700', letterSpacing: 0.8 },
+  addSquareBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 999,
   },
-  primaryFullPillBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  cardsColumn: {
-    gap: 14,
-  },
+  subtitle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, paddingHorizontal: 2 },
+  cardsColumn: { gap: 14 },
   habitCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 15,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    padding: 13,
     gap: 12,
   },
-  habitCapsuleRow: {
+  habitHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 10,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
   },
-  squareCheckbox: {
+  pixelCheckbox: {
     width: 24,
     height: 24,
-    borderRadius: 7,
-    borderWidth: 1.8,
+    borderRadius: 4,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  habitIdentity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
+  habitIdentity: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
   iconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderWidth: 1,
+    width: 32,
+    height: 32,
+    borderRadius: 5,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  habitTextBlock: {
-    flex: 1,
-  },
-  habitName: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  habitSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-  },
-  habitRate: {
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  cardActionCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
+  habitTextBlock: { flex: 1 },
+  habitName: { fontSize: 14, fontWeight: '700' },
+  habitSubRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  habitRate: { fontSize: 10 },
+  cardActionCluster: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   smallIconBtn: {
     width: 28,
     height: 28,
-    borderRadius: 9,
+    borderRadius: 5,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
+  statsRow: { flexDirection: 'row', gap: 8 },
   statTile: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 2,
   },
-  statValue: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  statLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  gridContainer: {
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 8,
-  },
-  gridHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  gridTitle: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  gridFraction: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  gridWeekRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
+  statValue: { fontSize: 14, fontWeight: '700' },
+  statLabel: { fontSize: 11, fontWeight: '700' },
+  gridContainer: { paddingTop: 10, borderTopWidth: 1, gap: 7 },
+  gridHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  gridTitle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  gridFraction: { fontSize: 11, fontWeight: '700' },
+  gridWeekRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 5 },
   daySquare: {
     flex: 1,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   todayDot: {
     position: 'absolute',
-    top: 4,
-    right: 4,
+    top: 3,
+    right: 3,
     width: 5,
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: 1,
   },
-  dayWeekday: {
-    fontSize: 9,
-    fontWeight: '700',
-    marginBottom: 1,
-  },
-  dayNum: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  dayWeekday: { fontSize: 9, fontWeight: '700', marginBottom: 1 },
+  dayNum: { fontSize: 12, fontWeight: '700' },
   emptyCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 24,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    padding: 22,
     alignItems: 'center',
-    marginTop: 4,
+    gap: 10,
   },
-  emptyIconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+  emptyTitle: { fontSize: 16, fontWeight: '700', letterSpacing: 1 },
+  emptySubtitle: { fontSize: 13, textAlign: 'center', lineHeight: 20, maxWidth: 260 },
+  emptyCtaBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
+    gap: 7,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    marginVertical: 6,
   },
-  emptyTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 21,
-    maxWidth: 270,
-    marginBottom: 18,
-  },
-  suggestionsLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    marginBottom: 10,
-  },
+  emptyCtaText: { fontSize: 13, fontWeight: '700' },
   suggestionsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 8,
+    marginTop: 6,
   },
   suggestionChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 6,
+    borderWidth: 2,
   },
-  suggestionText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
+  suggestionText: { fontSize: 11, fontWeight: '700' },
 });

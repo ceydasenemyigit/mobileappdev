@@ -1,36 +1,37 @@
-import { useColorScheme } from 'react-native';
+import { Platform } from 'react-native';
+
+export const PixelFont = Platform.select({
+  ios: 'Menlo',
+  android: 'monospace',
+  default: 'monospace',
+});
 
 export interface ThemeColors {
-  // Core Cozy Coffee & Cream tokens
-  background: string; // #F7EBDD Warm Cream / Parchment
-  surface: string; // #FFFDF9 Soft Off-White
-  surfaceMuted: string; // #F7EBDD / subtle cream fill for capsule rows
-  caramel: string; // #D4B494 Warm Caramel / Latte
-  caramelSoft: string; // #EFE0CE Soft Latte tint
-  espresso: string; // #6B4E3D Deep Espresso Brown (Primary Brand & CTA)
-  espressoText: string; // #FFFDF9 Crisp off-white text on espresso buttons
-  mocha: string; // #8C7262 Roasted Mocha (Secondary / muted text)
-  sand: string; // #E6D5C3 Soft Sand (Borders & dividers)
+  // Core Retro Pixel-Art & Forest RPG tokens
+  background: string; // #3D5A3C Forest Moss Green
+  backgroundDeep: string; // #2E452D Deep Moss
+  surface: string; // #1E2B1E Deep Pine Charcoal (editors, panels, dock)
+  surfaceElevated: string; // #2C3E2B Pine Green (secondary cards, retro buttons)
+  surfaceLight: string; // #E8ECE8 Crisp Pixel Off-White (title banners, highlighted cards)
+  surfaceLightMuted: string; // #D3DCD3 Soft pixel gray
+  pixelBorder: string; // #111611 Crisp 2-3px pixel border
+  primary: string; // #4E734D Primary Forest RPG button
+  primaryDark: string; // #2C3E2B Secondary dark forest button
+  primaryText: string; // #FFFFFF Crisp button text
+  accent: string; // #A3C99A Soft forest mint highlight
+  accentGold: string; // #E0B973 Warm lantern gold (stars, streaks)
 
-  // Semantic roles
+  // Text tokens
+  textPrimary: string; // #F2F6F2 Primary text on dark forest surfaces
+  textSecondary: string; // #B2C7B1 Muted sage text on dark forest surfaces
+  textMuted: string; // #829B81 Dimmed text on dark forest surfaces
+  textOnLight: string; // #111611 Crisp dark text on #E8ECE8 cards
+  textMutedOnLight: string; // #425442 Secondary text on #E8ECE8 cards
+
+  // Status & compatibility tokens
   border: string;
-  textPrimary: string;
-  textSecondary: string;
-  textMuted: string;
-  primary: string;
-  primaryText: string;
-
-  // Backward-compatible editorial aliases mapped to Cozy Coffee & Cream
-  sage: string;
-  sageSoft: string;
-  terracotta: string;
-  terracottaSoft: string;
-  gold: string;
-  goldSoft: string;
   danger: string;
   dangerSoft: string;
-
-  // Navigation chrome
   tabBarBackground: string;
   tabBarBorder: string;
   tabIconActive: string;
@@ -38,87 +39,55 @@ export interface ThemeColors {
 }
 
 export const Palette = {
-  cream: '#F7EBDD',
-  offWhite: '#FFFDF9',
-  caramel: '#D4B494',
-  caramelSoft: '#EFE0CE',
-  espresso: '#6B4E3D',
-  mocha: '#8C7262',
-  sand: '#E6D5C3',
-  mutedDanger: '#A64B3C',
+  forestMoss: '#3D5A3C',
+  forestDeep: '#2E452D',
+  pineCharcoal: '#1E2B1E',
+  pineMid: '#2C3E2B',
+  forestAction: '#4E734D',
+  pixelWhite: '#E8ECE8',
+  pixelGray: '#D3DCD3',
+  pixelInk: '#111611',
+  mintGlow: '#A3C99A',
+  lanternGold: '#E0B973',
+  pixelCoral: '#D96B5C',
 } as const;
 
-export const LightColors: ThemeColors = {
-  background: Palette.cream,
-  surface: Palette.offWhite,
-  surfaceMuted: Palette.cream,
-  caramel: Palette.caramel,
-  caramelSoft: Palette.caramelSoft,
-  espresso: Palette.espresso,
-  espressoText: Palette.offWhite,
-  mocha: Palette.mocha,
-  sand: Palette.sand,
+export const ForestPixelColors: ThemeColors = {
+  background: Palette.forestMoss,
+  backgroundDeep: Palette.forestDeep,
+  surface: Palette.pineCharcoal,
+  surfaceElevated: Palette.pineMid,
+  surfaceLight: Palette.pixelWhite,
+  surfaceLightMuted: Palette.pixelGray,
+  pixelBorder: Palette.pixelInk,
+  primary: Palette.forestAction,
+  primaryDark: Palette.pineMid,
+  primaryText: '#FFFFFF',
+  accent: Palette.mintGlow,
+  accentGold: Palette.lanternGold,
 
-  border: Palette.sand,
-  textPrimary: Palette.espresso,
-  textSecondary: Palette.mocha,
-  textMuted: '#A18878',
-  primary: Palette.espresso,
-  primaryText: Palette.offWhite,
+  textPrimary: '#F2F6F2',
+  textSecondary: '#B2C7B1',
+  textMuted: '#7E987D',
+  textOnLight: Palette.pixelInk,
+  textMutedOnLight: '#425442',
 
-  sage: Palette.espresso,
-  sageSoft: Palette.caramelSoft,
-  terracotta: Palette.caramel,
-  terracottaSoft: Palette.cream,
-  gold: Palette.caramel,
-  goldSoft: Palette.caramelSoft,
-  danger: Palette.mutedDanger,
-  dangerSoft: '#F4DFD8',
-
-  tabBarBackground: Palette.offWhite,
-  tabBarBorder: Palette.sand,
-  tabIconActive: Palette.espresso,
-  tabIconInactive: Palette.mocha,
-};
-
-export const DarkColors: ThemeColors = {
-  background: '#1E1713',
-  surface: '#281F1A',
-  surfaceMuted: '#322620',
-  caramel: '#C59F7B',
-  caramelSoft: '#3A2C23',
-  espresso: '#D4B494',
-  espressoText: '#1E1713',
-  mocha: '#B89F8D',
-  sand: '#3E2F26',
-
-  border: '#3E2F26',
-  textPrimary: '#F7EBDD',
-  textSecondary: '#B89F8D',
-  textMuted: '#8C7262',
-  primary: '#D4B494',
-  primaryText: '#1E1713',
-
-  sage: '#D4B494',
-  sageSoft: '#3A2C23',
-  terracotta: '#C59F7B',
-  terracottaSoft: '#322620',
-  gold: '#D4B494',
-  goldSoft: '#3A2C23',
-  danger: '#D87A68',
-  dangerSoft: '#3D231E',
-
-  tabBarBackground: '#241C17',
-  tabBarBorder: '#3E2F26',
-  tabIconActive: '#D4B494',
-  tabIconInactive: '#8C7262',
+  border: Palette.pixelInk,
+  danger: Palette.pixelCoral,
+  dangerSoft: '#3A201E',
+  tabBarBackground: Palette.pineCharcoal,
+  tabBarBorder: Palette.pixelInk,
+  tabIconActive: '#FFFFFF',
+  tabIconInactive: '#7E987D',
 };
 
 export const Radius = {
-  sm: 8,
-  md: 12,
-  card: 18,
-  xl: 20,
+  none: 0,
+  pixel: 4,
+  sm: 6,
+  md: 8,
+  card: 8,
+  dock: 16,
   pill: 999,
 } as const;
 
@@ -129,50 +98,33 @@ export const Spacing = {
   lg: 16,
   xl: 20,
   xxl: 24,
-  xxxl: 32,
 } as const;
 
-export const Typography = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const, letterSpacing: -0.5 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.3 },
-  section: { fontSize: 17, lineHeight: 23, fontWeight: '600' as const, letterSpacing: -0.2 },
-  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' as const },
-  bodyMedium: { fontSize: 15, lineHeight: 22, fontWeight: '500' as const },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' as const },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '600' as const, letterSpacing: 0.4 },
-} as const;
-
-/**
- * Curated Cozy Coffee & Warm Earth accent presets for Habits
- */
 export const HabitColorPresets = [
-  '#6B4E3D', // Deep Espresso
-  '#9C6B4E', // Cinnamon Roast
-  '#B68D65', // Warm Caramel
-  '#8C7262', // Roasted Mocha
-  '#7D5A4F', // Spiced Cocoa
-  '#A67B5B', // Hazelnut Latte
-  '#5A4235', // Dark Roast
-  '#C4A07A', // Honey Oat
+  '#4E734D', // Forest Moss
+  '#76A373', // Fern Green
+  '#E0B973', // Lantern Gold
+  '#6A8EAE', // Brook Blue
+  '#C9845B', // Acorn Amber
+  '#B57A9E', // Woodland Berry
+  '#8AA86B', // Sprout Leaf
+  '#5A8C7D', // Pine Mist
 ] as const;
 
 export interface AppTheme {
   isDark: boolean;
   colors: ThemeColors;
+  fontPixel: string;
   radius: typeof Radius;
   spacing: typeof Spacing;
-  typography: typeof Typography;
 }
 
 export function useAppTheme(): AppTheme {
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
-
   return {
-    isDark,
-    colors: isDark ? DarkColors : LightColors,
+    isDark: true,
+    colors: ForestPixelColors,
+    fontPixel: PixelFont,
     radius: Radius,
     spacing: Spacing,
-    typography: Typography,
   };
 }

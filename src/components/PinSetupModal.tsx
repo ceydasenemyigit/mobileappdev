@@ -34,7 +34,7 @@ export function PinSetupModal({
   onSavePin,
   onDisablePin,
 }: PinSetupModalProps) {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
 
   const [step, setStep] = useState<FlowStep>('enterNew');
   const [pin, setPin] = useState('');
@@ -105,7 +105,7 @@ export function PinSetupModal({
       }
 
       if (completedPin !== draftNewPin) {
-        setErrorMessage('PINs did not match. Please try again.');
+        setErrorMessage('PINs did not match.');
         triggerShake();
         setTimeout(() => {
           setPin('');
@@ -151,22 +151,22 @@ export function PinSetupModal({
   const heading =
     step === 'verifyCurrent'
       ? mode === 'disable'
-        ? 'Disable PIN Lock'
-        : 'Verify Current PIN'
+        ? 'DISABLE PIN'
+        : 'VERIFY PIN'
       : step === 'enterNew'
         ? mode === 'change'
-          ? 'Enter New PIN'
-          : 'Create a 4-Digit PIN'
-        : 'Confirm New PIN';
+          ? 'NEW PIN'
+          : 'CREATE PIN'
+        : 'CONFIRM PIN';
 
   const subtitle =
     step === 'verifyCurrent'
       ? mode === 'disable'
-        ? 'Enter your current PIN to turn off App Lock'
+        ? 'Enter current PIN to turn off App Lock'
         : 'Enter your existing 4-digit PIN first'
       : step === 'enterNew'
-        ? 'Choose 4 digits to protect your DailyDiary archive'
-        : 'Re-enter your new 4-digit PIN to confirm';
+        ? 'Choose 4 digits to protect DailyDiary'
+        : 'Re-enter your new 4-digit PIN';
 
   const keypadRows = [
     ['1', '2', '3'],
@@ -186,8 +186,17 @@ export function PinSetupModal({
         edges={['top', 'bottom']}
       >
         <View style={styles.topBar}>
-          <Pressable onPress={onClose} hitSlop={10}>
-            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
+          <Pressable
+            onPress={onClose}
+            hitSlop={10}
+            style={[
+              styles.cancelBtn,
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+            ]}
+          >
+            <Text style={[styles.cancelText, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+              Cancel
+            </Text>
           </Pressable>
         </View>
 
@@ -197,18 +206,20 @@ export function PinSetupModal({
               style={[
                 styles.emblem,
                 {
-                  backgroundColor: mode === 'disable' ? colors.dangerSoft : colors.surface,
-                  borderColor: colors.border,
+                  backgroundColor: mode === 'disable' ? colors.dangerSoft : colors.surfaceLight,
+                  borderColor: colors.pixelBorder,
                 },
               ]}
             >
               {mode === 'disable' ? (
-                <ShieldOff size={26} color={colors.danger} strokeWidth={1.9} />
+                <ShieldOff size={26} color={colors.danger} strokeWidth={2.1} />
               ) : (
-                <ShieldCheck size={26} color={colors.espresso} strokeWidth={1.9} />
+                <ShieldCheck size={26} color={colors.textOnLight} strokeWidth={2.1} />
               )}
             </View>
-            <Text style={[styles.heading, { color: colors.textPrimary }]}>{heading}</Text>
+            <Text style={[styles.heading, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+              {heading}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
           </View>
 
@@ -220,14 +231,10 @@ export function PinSetupModal({
                   <View
                     key={index}
                     style={[
-                      styles.dot,
+                      styles.pixelDot,
                       {
-                        borderColor: errorMessage
-                          ? colors.danger
-                          : filled
-                            ? colors.espresso
-                            : colors.caramel,
-                        backgroundColor: filled ? colors.espresso : colors.surface,
+                        borderColor: errorMessage ? colors.danger : colors.pixelBorder,
+                        backgroundColor: filled ? colors.accent : colors.surface,
                       },
                     ]}
                   />
@@ -236,7 +243,11 @@ export function PinSetupModal({
             </Animated.View>
             <View style={styles.errorSlot}>
               {errorMessage ? (
-                <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
+                <Text
+                  style={[styles.errorText, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+                >
+                  {errorMessage}
+                </Text>
               ) : null}
             </View>
           </View>
@@ -251,12 +262,16 @@ export function PinSetupModal({
                     style={({ pressed }) => [
                       styles.keyButton,
                       {
-                        backgroundColor: pressed ? colors.caramel : colors.surface,
-                        borderColor: pressed ? colors.espresso : colors.border,
+                        backgroundColor: pressed ? colors.primary : colors.surface,
+                        borderColor: colors.pixelBorder,
                       },
                     ]}
                   >
-                    <Text style={[styles.keyText, { color: colors.textPrimary }]}>{digit}</Text>
+                    <Text
+                      style={[styles.keyText, { color: colors.textPrimary, fontFamily: fontPixel }]}
+                    >
+                      {digit}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
@@ -269,28 +284,30 @@ export function PinSetupModal({
                 style={({ pressed }) => [
                   styles.keyButton,
                   {
-                    backgroundColor: pressed ? colors.caramel : colors.surface,
-                    borderColor: pressed ? colors.espresso : colors.border,
+                    backgroundColor: pressed ? colors.primary : colors.surface,
+                    borderColor: colors.pixelBorder,
                   },
                 ]}
               >
-                <Text style={[styles.keyText, { color: colors.textPrimary }]}>0</Text>
+                <Text style={[styles.keyText, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+                  0
+                </Text>
               </Pressable>
               <Pressable
                 onPress={handleBackspace}
                 style={({ pressed }) => [
                   styles.keyButton,
                   {
-                    backgroundColor: pressed ? colors.caramelSoft : 'transparent',
-                    borderColor: 'transparent',
+                    backgroundColor: pressed ? colors.surfaceElevated : colors.surface,
+                    borderColor: colors.pixelBorder,
                   },
                 ]}
                 accessibilityLabel="Delete digit"
               >
                 <Delete
-                  size={24}
-                  color={pin.length > 0 ? colors.espresso : colors.textSecondary}
-                  strokeWidth={1.8}
+                  size={22}
+                  color={pin.length > 0 ? colors.textPrimary : colors.textMuted}
+                  strokeWidth={2}
                 />
               </Pressable>
             </View>
@@ -306,13 +323,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topBar: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingVertical: 14,
     alignItems: 'flex-start',
   },
+  cancelBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+  },
   cancelText: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
   },
   container: {
     flex: 1,
@@ -325,22 +349,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emblem: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1,
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
   },
   heading: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
-    letterSpacing: -0.3,
+    letterSpacing: 1.2,
     marginBottom: 6,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13,
     textAlign: 'center',
     lineHeight: 20,
     maxWidth: 260,
@@ -350,27 +375,27 @@ const styles = StyleSheet.create({
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 18,
+    gap: 16,
     marginBottom: 10,
   },
-  dot: {
-    width: 15,
-    height: 15,
-    borderRadius: 8,
-    borderWidth: 1.8,
+  pixelDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 2,
   },
   errorSlot: {
     height: 20,
     justifyContent: 'center',
   },
   errorText: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '700',
   },
   keypad: {
     width: '100%',
-    maxWidth: 280,
-    gap: 14,
+    maxWidth: 276,
+    gap: 12,
   },
   keypadRow: {
     flexDirection: 'row',
@@ -378,19 +403,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   keyButton: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    borderWidth: 1,
+    width: 78,
+    height: 64,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   keySpacer: {
-    width: 74,
-    height: 74,
+    width: 78,
+    height: 64,
   },
   keyText: {
-    fontSize: 26,
-    fontWeight: '500',
+    fontSize: 24,
+    fontWeight: '700',
   },
 });

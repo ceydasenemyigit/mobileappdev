@@ -1,18 +1,16 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
+import { PixelFont } from '@/theme';
 import type { MediaType } from '@/types';
 
-/**
- * Monochromatic Cozy Coffee & Caramel typographic cover palettes
- */
 const COVER_PALETTES = [
-  { bg: '#6B4E3D', accent: '#D4B494', text: '#FFFDF9' }, // Deep Espresso
-  { bg: '#D4B494', accent: '#6B4E3D', text: '#4B3427' }, // Warm Caramel
-  { bg: '#8C7262', accent: '#F7EBDD', text: '#FFFDF9' }, // Roasted Mocha
-  { bg: '#543D30', accent: '#E6D5C3', text: '#FFFDF9' }, // Dark Roast
-  { bg: '#B99674', accent: '#FFFDF9', text: '#3F2B20' }, // Oat Latte
-  { bg: '#7A5B47', accent: '#E6D5C3', text: '#FFFDF9' }, // Cinnamon Cocoa
+  { bg: '#2C3E2B', accent: '#A3C99A', text: '#E8ECE8' }, // Deep Pine
+  { bg: '#4E734D', accent: '#E0B973', text: '#FFFFFF' }, // Forest Moss
+  { bg: '#2D4150', accent: '#9FC5D8', text: '#E8ECE8' }, // Brook Night
+  { bg: '#4A3644', accent: '#DCA5C4', text: '#F2ECF0' }, // Woodland Berry
+  { bg: '#574631', accent: '#E0B973', text: '#F5EFE6' }, // Acorn Bark
+  { bg: '#294741', accent: '#9AD4C2', text: '#E8ECE8' }, // Fern Mist
 ] as const;
 
 function pickPalette(seed: string) {
@@ -28,7 +26,7 @@ interface MediaCoverProps {
   height?: number;
 }
 
-export function MediaCover({ coverUri, title, creator, type, height = 178 }: MediaCoverProps) {
+export function MediaCover({ coverUri, title, creator, type, height = 172 }: MediaCoverProps) {
   if (coverUri) {
     return (
       <Image
@@ -44,20 +42,20 @@ export function MediaCover({ coverUri, title, creator, type, height = 178 }: Med
 
   return (
     <View style={[styles.placeholder, { height, backgroundColor: palette.bg }]}>
-      <View
-        style={[
-          styles.spineLine,
-          { backgroundColor: palette.accent, opacity: type === 'book' ? 0.45 : 0.22 },
-        ]}
-      />
-      <View style={[styles.innerFrame, { borderColor: `${palette.accent}66` }]}>
-        <Text style={[styles.badgeLabel, { color: palette.accent }]}>{badgeText}</Text>
+      <View style={[styles.spineLine, { backgroundColor: '#111611' }]} />
+      <View style={[styles.innerFrame, { borderColor: palette.accent }]}>
+        <Text style={[styles.badgeLabel, { color: palette.accent, fontFamily: PixelFont }]}>
+          {badgeText}
+        </Text>
         <View style={styles.titleBlock}>
-          <Text numberOfLines={3} style={[styles.coverTitle, { color: palette.text }]}>
+          <Text
+            numberOfLines={3}
+            style={[styles.coverTitle, { color: palette.text, fontFamily: PixelFont }]}
+          >
             {title}
           </Text>
           <View style={[styles.rule, { backgroundColor: palette.accent }]} />
-          <Text numberOfLines={2} style={[styles.coverCreator, { color: palette.text }]}>
+          <Text numberOfLines={2} style={[styles.coverCreator, { color: palette.accent }]}>
             {creator}
           </Text>
         </View>
@@ -69,53 +67,51 @@ export function MediaCover({ coverUri, title, creator, type, height = 178 }: Med
 const styles = StyleSheet.create({
   coverImage: {
     width: '100%',
-    borderRadius: 14,
+    borderRadius: 4,
   },
   placeholder: {
     width: '100%',
-    borderRadius: 14,
-    padding: 10,
+    borderRadius: 4,
+    padding: 8,
     position: 'relative',
     overflow: 'hidden',
   },
   spineLine: {
     position: 'absolute',
-    left: 12,
+    left: 10,
     top: 0,
     bottom: 0,
     width: 2,
+    opacity: 0.45,
   },
   innerFrame: {
     flex: 1,
-    borderWidth: 1,
-    borderRadius: 9,
-    padding: 10,
-    paddingLeft: 14,
+    borderWidth: 1.5,
+    borderRadius: 3,
+    padding: 8,
+    paddingLeft: 12,
     justifyContent: 'space-between',
   },
   badgeLabel: {
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 1.8,
+    letterSpacing: 1.5,
   },
   titleBlock: {
-    gap: 6,
+    gap: 5,
   },
   coverTitle: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '700',
-    letterSpacing: -0.2,
   },
   rule: {
-    width: 22,
-    height: 1.5,
-    opacity: 0.75,
+    width: 20,
+    height: 2,
   },
   coverCreator: {
     fontSize: 11,
     fontWeight: '500',
     lineHeight: 15,
-    opacity: 0.85,
   },
 });

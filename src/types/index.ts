@@ -14,12 +14,21 @@ export const MOOD_OPTIONS: ReadonlyArray<{
   shortLabel: string;
   color: string;
 }> = [
-  { value: 1, label: 'Rough', shortLabel: 'Rough', color: '#A64B3C' },
-  { value: 2, label: 'Low', shortLabel: 'Low', color: '#A67B5B' },
-  { value: 3, label: 'Steady', shortLabel: 'Steady', color: '#C4A07A' },
-  { value: 4, label: 'Good', shortLabel: 'Good', color: '#8C7262' },
-  { value: 5, label: 'Radiant', shortLabel: 'Radiant', color: '#6B4E3D' },
+  { value: 1, label: 'Rough', shortLabel: 'Rough', color: '#D96B5C' },
+  { value: 2, label: 'Low', shortLabel: 'Low', color: '#C9845B' },
+  { value: 3, label: 'Steady', shortLabel: 'Steady', color: '#E0B973' },
+  { value: 4, label: 'Good', shortLabel: 'Good', color: '#76A373' },
+  { value: 5, label: 'Radiant', shortLabel: 'Radiant', color: '#A3C99A' },
 ] as const;
+
+/**
+ * Shared note for an ISO calendar week (e.g., "2026-W48") stored in `weekly_notes`.
+ */
+export interface WeeklyNote {
+  week_key: string;
+  content: string;
+  updated_at: string;
+}
 
 export const ACHIEVEMENT_CATEGORIES = [
   'Work',

@@ -2,18 +2,18 @@
 
 **DailyDiary** is an offline-first personal life archive, narrative daily journal, habit tracker, and media shelf built with **React Native**, **Expo**, **Expo Router**, **TypeScript**, and **SQLite**.
 
-Designed with a minimalist, warm **"Cozy Coffee & Cream"** editorial aesthetic (`#F7EBDD` warm cream parchment, `#FFFDF9` soft off-white surfaces, `#D4B494` warm caramel accents, `#6B4E3D` deep espresso primary CTAs, `#8C7262` roasted mocha muted text, and `#E6D5C3` soft sand dividers), DailyDiary brings daily reflection, practical task lists, recurring rituals, and favorite books & films into one private mobile space.
+Designed with a **Cozy Retro Pixel-Art & Forest RPG** aesthetic (`#3D5A3C` forest moss green, `#1E2B1E` deep pine charcoal surfaces & dock, `#E8ECE8` crisp pixel banners with `2–3px` `#111611` borders, monospace pixel headers, and custom SVG pixel-art cat & forest accents), DailyDiary brings daily reflection, shared ISO-week notes, practical task lists, recurring rituals, and favorite books & films into one private mobile space.
 
 ---
 
 ## Key Features
 
-### 1. Journal & Reverse Agenda (`Journal` Tab)
-- **Interactive Monthly Calendar:** Browse any date with multi-dot indicators highlighting logged diary entries (terracotta), completed habits (sage), and daily tasks (gold), plus a collapse/expand toggle and `"Today"` shortcut.
-- **Daily Quote Banner:** Surfaces a saved quote from your Books & Movies archive with one-tap shuffle support.
-- **Quick Habit Check-in Strip:** Horizontally scrollable pills synced directly with your active habits for one-tap daily toggling.
-- **Daily To-Do Checklist ("Tasks"):** Add, check/uncheck, and delete tasks tied to any calendar date with a live completion counter.
-- **Narrative Daily Diary ("My Day"):** Warm editorial paper journal card and full-screen modal editor supporting a title, multi-line narrative prose, mood score (`1–5`), and optional photo memories picked via `expo-image-picker`.
+### 1. Journal & Calendar (`Journal` Tab)
+- **Interactive Monthly Calendar:** Browse any date with multi-dot indicators highlighting logged diary entries, completed habits, and daily tasks, plus a collapse/expand toggle and `"Today"` shortcut.
+- **Weekly Notes (`weekly_notes`):** Automatically keyed by the ISO week of the selected calendar date (e.g., `2026-W48`) so selecting any day within the same week loads and edits that week's shared note.
+- **Quick Habit Check-in Strip:** Horizontally scrollable pixel toggles synced directly with your active habits.
+- **Daily To-Do Checklist ("Daily Tasks"):** Add, check/uncheck, and delete tasks tied to any calendar date with a live completion badge.
+- **Pixel Forest Daily Journal:** Features a pixel-art cat resting on top of a crisp `#E8ECE8` `"Entry Title"` banner, mood selector (`1–5`), photo memory attachment via `expo-image-picker`, dark `#1E2B1E` `"Write something..."` area, and retro `"Submit"` button.
 
 ### 2. Habit Tracker (`Habits` Tab)
 - **Custom Habit Creation & Editing:** Pick from a curated set of `lucide-react-native` icons and warm editorial accent colors.
@@ -46,6 +46,7 @@ Designed with a minimalist, warm **"Cozy Coffee & Cream"** editorial aesthetic (
 | Icons & UI | `lucide-react-native`, `react-native-svg`, `react-native-safe-area-context` |
 
 ### SQLite Schema (`dailydiary.db`)
+- `weekly_notes` — `week_key` (PRIMARY KEY, ISO week e.g. `2026-W48`), `content`, `updated_at`
 - `journal_entries` — `id`, `date` (UNIQUE), `title`, `content`, `mood` (1–5), `photo_uri`, `created_at`
 - `todos` — `id`, `date`, `text`, `is_completed`, `created_at`
 - `habits` — `id`, `name`, `icon`, `color`, `archived`, `created_at`

@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -12,51 +13,49 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, type DateData } from 'react-native-calendars';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import {
-  BookOpen,
-  BookOpenText,
   Check,
   ChevronDown,
   ChevronUp,
-  Feather,
-  Pencil,
+  ImagePlus,
   Plus,
-  Quote,
-  RefreshCw,
   Trash2,
+  X,
 } from 'lucide-react-native';
 
 import { HabitIcon } from '@/components/HabitIcon';
-import { JournalEditorModal } from '@/components/JournalEditorModal';
+import { useAppLock } from '@/components/LockScreen';
+import { PixelCat, PixelLeaf } from '@/components/PixelArt';
 import {
   createTodo,
   deleteJournalEntry,
   deleteTodo,
   formatDisplayDate,
   getCalendarSummariesForMonth,
-  getDailyQuote,
   getHabitLogsByDate,
   getHabits,
+  getIsoWeekKey,
+  getIsoWeekRangeLabel,
   getJournalEntryByDate,
-  getRandomQuote,
-  getSavedQuotes,
   getTodayDateString,
   getTodosByDate,
+  getWeeklyNote,
   toggleHabitLog,
   toggleTodo,
   upsertJournalEntry,
+  upsertWeeklyNote,
 } from '@/db/database';
 import { useAppTheme } from '@/theme';
 import {
   MOOD_OPTIONS,
   type CalendarDaySummary,
-  type DailyQuote,
   type DateString,
   type Habit,
   type JournalEntry,
+  type MoodRating,
   type TodoItem,
-  type UpsertJournalEntryInput,
 } from '@/types';
 
 function parseYearMonth(dateStr: DateString): { year: number; month: number } {
@@ -65,7 +64,8 @@ function parseYearMonth(dateStr: DateString): { year: number; month: number } {
 }
 
 export default function HomeScreen() {
-  const { isDark, colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
+  const { suppressNextLock } = useAppLock();
   const today = useMemo(() => getTodayDateString(), []);
 
   const [selectedDate, setSelectedDate] = useState<DateString>(today);
@@ -73,17 +73,28 @@ export default function HomeScreen() {
   const [calendarExpanded, setCalendarExpanded] = useState(true);
 
   const [monthSummaries, setMonthSummaries] = useState<Record<DateString, CalendarDaySummary>>({});
-  const [dailyQuote, setDailyQuote] = useState<DailyQuote | null>(null);
-  const [quoteCount, setQuoteCount] = useState(0);
 
+  // Weekly Notes state (keyed by ISO week of selectedDate)
+  const currentWeekKey = useMemo(() => getIsoWeekKey(selectedDate), [selectedDate]);
+  const currentWeekRange = useMemo(() => getIsoWeekRangeLabel(selectedDate), [selectedDate]);
+  const [weeklyNoteText, setWeeklyNoteText] = useState('');
+  const [savedWeeklyNoteText, setSavedWeeklyNoteText] = useState('');
+  const [savingWeeklyNote, setSavingWeeklyNote] = useState(false);
+
+  // Quick Habits & Daily Tasks state
   const [habits, setHabits] = useState<Habit[]>([]);
   const [completedHabitIds, setCompletedHabitIds] = useState<Set<number>>(new Set());
-
   const [todos, setTodos] = useState<TodoItem[]>([]);
   const [newTodoText, setNewTodoText] = useState('');
 
+  // Inline Pixel Forest Journal Card state
   const [journalEntry, setJournalEntry] = useState<JournalEntry | null>(null);
-  const [editorVisible, setEditorVisible] = useState(false);
+  const [entryTitle, setEntryTitle] = useState('');
+  const [entryContent, setEntryContent] = useState('');
+  const [entryMood, setEntryMood] = useState<MoodRating>(4);
+  const [entryPhotoUri, setEntryPhotoUri] = useState<string | null>(null);
+  const [submittingEntry, setSubmittingEntry] = useState(false);
+  const [entryJustSaved, setEntryJustSaved] = useState(false);
 
   const loadMonthData = useCallback(async (year: number, month: number) => {
     const summaries = await getCalendarSummariesForMonth(year, month);
@@ -91,38 +102,36 @@ export default function HomeScreen() {
   }, []);
 
   const loadSelectedDateData = useCallback(async (date: DateString) => {
-    const [entry, dayTodos, activeHabits, dayHabitLogs] = await Promise.all([
+    const weekKey = getIsoWeekKey(date);
+    const [entry, dayTodos, activeHabits, dayHabitLogs, weekly] = await Promise.all([
       getJournalEntryByDate(date),
       getTodosByDate(date),
       getHabits(false),
       getHabitLogsByDate(date),
+      getWeeklyNote(weekKey),
     ]);
 
     setJournalEntry(entry);
+    setEntryTitle(entry?.title ?? '');
+    setEntryContent(entry?.content ?? '');
+    setEntryMood(entry?.mood ?? 4);
+    setEntryPhotoUri(entry?.photo_uri ?? null);
+    setEntryJustSaved(false);
+
     setTodos(dayTodos);
     setHabits(activeHabits);
     setCompletedHabitIds(new Set(dayHabitLogs.map((log) => log.habit_id)));
-  }, []);
 
-  const loadQuoteData = useCallback(async () => {
-    const [quote, allQuotes] = await Promise.all([getDailyQuote(today), getSavedQuotes()]);
-    setDailyQuote((prev) => (prev && allQuotes.some((q) => q.id === prev.id) ? prev : quote));
-    setQuoteCount(allQuotes.length);
-  }, [today]);
+    const wContent = weekly?.content ?? '';
+    setWeeklyNoteText(wContent);
+    setSavedWeeklyNoteText(wContent);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       loadSelectedDateData(selectedDate);
       loadMonthData(visibleMonth.year, visibleMonth.month);
-      loadQuoteData();
-    }, [
-      loadMonthData,
-      loadQuoteData,
-      loadSelectedDateData,
-      selectedDate,
-      visibleMonth.month,
-      visibleMonth.year,
-    ])
+    }, [loadMonthData, loadSelectedDateData, selectedDate, visibleMonth.month, visibleMonth.year])
   );
 
   const handleSelectDate = (day: DateData) => {
@@ -144,10 +153,17 @@ export default function HomeScreen() {
     loadMonthData(nextYM.year, nextYM.month);
   };
 
-  const handleShuffleQuote = async () => {
-    const next = await getRandomQuote(dailyQuote?.id);
-    if (next) {
-      setDailyQuote(next);
+  const handleSaveWeeklyNote = async () => {
+    setSavingWeeklyNote(true);
+    try {
+      const saved = await upsertWeeklyNote(currentWeekKey, weeklyNoteText);
+      setWeeklyNoteText(saved.content);
+      setSavedWeeklyNoteText(saved.content);
+    } catch (error) {
+      console.error('Failed to save weekly note:', error);
+      Alert.alert('Save Error', 'Could not save your weekly note.');
+    } finally {
+      setSavingWeeklyNote(false);
     }
   };
 
@@ -194,16 +210,75 @@ export default function HomeScreen() {
     loadMonthData(visibleMonth.year, visibleMonth.month);
   };
 
-  const handleSaveJournal = async (input: UpsertJournalEntryInput) => {
-    const saved = await upsertJournalEntry(input);
-    setJournalEntry(saved);
-    loadMonthData(visibleMonth.year, visibleMonth.month);
+  const handlePickJournalPhoto = async () => {
+    suppressNextLock();
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission Needed', 'Allow photo library access to attach a photo memory.');
+      return;
+    }
+    suppressNextLock();
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 10],
+      quality: 0.85,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      setEntryPhotoUri(result.assets[0].uri);
+      setEntryJustSaved(false);
+    }
   };
 
-  const handleDeleteJournal = async (id: number) => {
-    await deleteJournalEntry(id);
-    setJournalEntry(null);
-    loadMonthData(visibleMonth.year, visibleMonth.month);
+  const handleSubmitJournal = async () => {
+    if (!entryTitle.trim() && !entryContent.trim()) {
+      Alert.alert('Empty Entry', 'Write a title or a few thoughts about your day first.');
+      return;
+    }
+
+    setSubmittingEntry(true);
+    try {
+      const saved = await upsertJournalEntry({
+        date: selectedDate,
+        title: entryTitle.trim() || 'Forest Note',
+        content: entryContent.trim(),
+        mood: entryMood,
+        photo_uri: entryPhotoUri,
+      });
+      setJournalEntry(saved);
+      setEntryTitle(saved.title);
+      setEntryContent(saved.content);
+      setEntryJustSaved(true);
+      loadMonthData(visibleMonth.year, visibleMonth.month);
+    } catch (error) {
+      console.error('Failed to save journal entry:', error);
+      Alert.alert('Save Error', 'Could not save your journal entry.');
+    } finally {
+      setSubmittingEntry(false);
+    }
+  };
+
+  const handleDeleteJournal = () => {
+    if (!journalEntry) {
+      return;
+    }
+    Alert.alert('Delete Entry', 'Remove this day’s journal entry permanently?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteJournalEntry(journalEntry.id);
+          setJournalEntry(null);
+          setEntryTitle('');
+          setEntryContent('');
+          setEntryMood(4);
+          setEntryPhotoUri(null);
+          setEntryJustSaved(false);
+          loadMonthData(visibleMonth.year, visibleMonth.month);
+        },
+      },
+    ]);
   };
 
   const markedDates = useMemo(() => {
@@ -220,25 +295,13 @@ export default function HomeScreen() {
     Object.values(monthSummaries).forEach((summary) => {
       const dots: Array<{ key: string; color: string; selectedDotColor?: string }> = [];
       if (summary.hasJournal) {
-        dots.push({
-          key: 'journal',
-          color: colors.espresso,
-          selectedDotColor: colors.espressoText,
-        });
+        dots.push({ key: 'journal', color: colors.surfaceLight, selectedDotColor: '#FFFFFF' });
       }
       if (summary.completedHabitCount > 0) {
-        dots.push({
-          key: 'habit',
-          color: colors.caramel,
-          selectedDotColor: colors.espressoText,
-        });
+        dots.push({ key: 'habit', color: colors.accent, selectedDotColor: '#FFFFFF' });
       }
       if (summary.todoCount > 0 || summary.mediaCount > 0) {
-        dots.push({
-          key: 'todo',
-          color: colors.mocha,
-          selectedDotColor: colors.espressoText,
-        });
+        dots.push({ key: 'todo', color: colors.accentGold, selectedDotColor: '#FFFFFF' });
       }
       if (dots.length > 0) {
         marks[summary.date] = { dots };
@@ -248,41 +311,41 @@ export default function HomeScreen() {
     marks[selectedDate] = {
       ...(marks[selectedDate] ?? {}),
       selected: true,
-      selectedColor: colors.espresso,
-      selectedTextColor: colors.espressoText,
+      selectedColor: colors.primary,
+      selectedTextColor: '#FFFFFF',
     };
 
     return marks;
-  }, [colors.caramel, colors.espresso, colors.espressoText, colors.mocha, monthSummaries, selectedDate]);
+  }, [colors.accent, colors.accentGold, colors.primary, colors.surfaceLight, monthSummaries, selectedDate]);
 
   const calendarTheme = useMemo(
     () => ({
       backgroundColor: colors.surface,
       calendarBackground: colors.surface,
       textSectionTitleColor: colors.textSecondary,
-      selectedDayBackgroundColor: colors.espresso,
-      selectedDayTextColor: colors.espressoText,
-      todayTextColor: colors.espresso,
-      todayBackgroundColor: colors.caramelSoft,
+      selectedDayBackgroundColor: colors.primary,
+      selectedDayTextColor: '#FFFFFF',
+      todayTextColor: colors.accentGold,
       dayTextColor: colors.textPrimary,
-      textDisabledColor: colors.textMuted,
-      arrowColor: colors.espresso,
-      monthTextColor: colors.textPrimary,
-      textDayFontWeight: '500' as const,
+      textDisabledColor: '#4E634D',
+      arrowColor: colors.accent,
+      monthTextColor: colors.surfaceLight,
+      textDayFontFamily: fontPixel,
+      textMonthFontFamily: fontPixel,
+      textDayHeaderFontFamily: fontPixel,
+      textDayFontWeight: '600' as const,
       textMonthFontWeight: '700' as const,
-      textDayHeaderFontWeight: '600' as const,
-      textDayFontSize: 14,
-      textMonthFontSize: 16,
-      textDayHeaderFontSize: 12,
+      textDayHeaderFontWeight: '700' as const,
+      textDayFontSize: 13,
+      textMonthFontSize: 15,
+      textDayHeaderFontSize: 11,
     }),
-    [colors]
+    [colors, fontPixel]
   );
 
   const completedTodosCount = todos.filter((t) => t.is_completed).length;
-  const activeMoodOption = journalEntry
-    ? MOOD_OPTIONS.find((m) => m.value === journalEntry.mood)
-    : null;
   const isViewingToday = selectedDate === today;
+  const weeklyNoteDirty = weeklyNoteText.trim() !== savedWeeklyNoteText.trim();
 
   return (
     <SafeAreaView
@@ -299,18 +362,22 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Editorial Header */}
+          {/* Top Pixel Header with Cat Mascot Badge */}
           <View style={styles.topHeader}>
-            <View>
-              <View style={styles.brandRow}>
-                <BookOpen size={13} color={colors.espresso} strokeWidth={2.2} />
-                <Text style={[styles.brandKicker, { color: colors.textSecondary }]}>
+            <View style={styles.brandCluster}>
+              <PixelCat variant="badge" size={40} />
+              <View>
+                <Text
+                  style={[styles.brandKicker, { color: colors.accent, fontFamily: fontPixel }]}
+                >
                   DAILYDIARY
                 </Text>
+                <Text
+                  style={[styles.dateTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}
+                >
+                  {formatDisplayDate(selectedDate)}
+                </Text>
               </View>
-              <Text style={[styles.dateTitle, { color: colors.textPrimary }]}>
-                {formatDisplayDate(selectedDate)}
-              </Text>
             </View>
 
             <View style={styles.headerActions}>
@@ -318,11 +385,15 @@ export default function HomeScreen() {
                 <Pressable
                   onPress={handleJumpToday}
                   style={[
-                    styles.todayPill,
-                    { backgroundColor: colors.espresso },
+                    styles.todayBtn,
+                    { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
                   ]}
                 >
-                  <Text style={[styles.todayPillText, { color: colors.espressoText }]}>Today</Text>
+                  <Text
+                    style={[styles.todayBtnText, { color: colors.textOnLight, fontFamily: fontPixel }]}
+                  >
+                    Today
+                  </Text>
                 </Pressable>
               ) : null}
 
@@ -330,30 +401,30 @@ export default function HomeScreen() {
                 onPress={() => setCalendarExpanded((prev) => !prev)}
                 style={[
                   styles.calendarToggleBtn,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                 ]}
                 accessibilityLabel={calendarExpanded ? 'Collapse calendar' : 'Expand calendar'}
               >
                 {calendarExpanded ? (
-                  <ChevronUp size={18} color={colors.espresso} />
+                  <ChevronUp size={18} color={colors.surfaceLight} />
                 ) : (
-                  <ChevronDown size={18} color={colors.espresso} />
+                  <ChevronDown size={18} color={colors.surfaceLight} />
                 )}
               </Pressable>
             </View>
           </View>
 
-          {/* Interactive Monthly Calendar */}
+          {/* Interactive Monthly Calendar (Deep Pine Pixel Frame) */}
           {calendarExpanded ? (
             <View
               style={[
-                styles.card,
-                styles.calendarCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                styles.pixelPanel,
+                styles.calendarPanel,
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
               <Calendar
-                key={isDark ? 'calendar-dark' : 'calendar-light'}
+                key="forest-pixel-calendar"
                 current={selectedDate}
                 onDayPress={handleSelectDate}
                 onMonthChange={handleMonthChange}
@@ -363,86 +434,153 @@ export default function HomeScreen() {
                 enableSwipeMonths
               />
 
-              <View style={[styles.legendRow, { borderTopColor: colors.border }]}>
+              <View style={[styles.legendRow, { borderTopColor: colors.surfaceElevated }]}>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.espresso }]} />
-                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Diary</Text>
+                  <View style={[styles.legendPixel, { backgroundColor: colors.surfaceLight }]} />
+                  <Text
+                    style={[styles.legendText, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                  >
+                    Diary
+                  </Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.caramel }]} />
-                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Habits</Text>
+                  <View style={[styles.legendPixel, { backgroundColor: colors.accent }]} />
+                  <Text
+                    style={[styles.legendText, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                  >
+                    Habits
+                  </Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.mocha }]} />
-                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Tasks</Text>
+                  <View style={[styles.legendPixel, { backgroundColor: colors.accentGold }]} />
+                  <Text
+                    style={[styles.legendText, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                  >
+                    Tasks
+                  </Text>
                 </View>
               </View>
             </View>
           ) : null}
 
-          {/* D. Daily Quote Banner */}
+          {/* NEW: Weekly Notes Card Directly Below Calendar (ISO Week Keyed) */}
           <View
             style={[
-              styles.quoteBanner,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
+              styles.pixelPanel,
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={[styles.quoteAccentBar, { backgroundColor: colors.caramel }]} />
-            <View style={styles.quoteBody}>
-              <View style={styles.quoteHeaderRow}>
-                <View style={styles.quoteLabelRow}>
-                  <Quote size={13} color={colors.espresso} strokeWidth={2.2} />
-                  <Text style={[styles.kickerLabel, { color: colors.textSecondary }]}>
-                    DAILY QUOTE
-                  </Text>
-                </View>
-
-                {quoteCount > 1 ? (
-                  <Pressable
-                    onPress={handleShuffleQuote}
-                    hitSlop={10}
-                    accessibilityLabel="Shuffle daily quote"
-                  >
-                    <RefreshCw size={14} color={colors.textSecondary} />
-                  </Pressable>
-                ) : null}
+            <View style={styles.weeklyHeaderRow}>
+              <View style={styles.weeklyTitleCluster}>
+                <PixelLeaf size={18} />
+                <Text
+                  style={[
+                    styles.panelTitle,
+                    { color: colors.textPrimary, fontFamily: fontPixel },
+                  ]}
+                >
+                  WEEKLY NOTES
+                </Text>
               </View>
 
-              {dailyQuote ? (
-                <>
-                  <Text style={[styles.quoteText, { color: colors.textPrimary }]}>
-                    “{dailyQuote.quote}”
-                  </Text>
-                  <Text style={[styles.quoteAttribution, { color: colors.textSecondary }]}>
-                    — {dailyQuote.title}, {dailyQuote.creator}
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Text style={[styles.quoteText, { color: colors.textPrimary }]}>
-                    “Small pages written honestly become the map of a well-lived year.”
-                  </Text>
-                  <Text style={[styles.quoteAttribution, { color: colors.textSecondary }]}>
-                    Save favorite quotes on your Media Shelf to see them here.
-                  </Text>
-                </>
-              )}
+              <View
+                style={[
+                  styles.weekBadge,
+                  { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.weekBadgeText,
+                    { color: colors.textOnLight, fontFamily: fontPixel },
+                  ]}
+                >
+                  {currentWeekKey}
+                </Text>
+              </View>
+            </View>
+
+            <Text
+              style={[
+                styles.weekRangeSubtitle,
+                { color: colors.textSecondary, fontFamily: fontPixel },
+              ]}
+            >
+              {currentWeekRange} · Shared across this week
+            </Text>
+
+            <TextInput
+              value={weeklyNoteText}
+              onChangeText={setWeeklyNoteText}
+              placeholder="Write weekly goals, intentions, or reminders..."
+              placeholderTextColor={colors.textMuted}
+              multiline
+              textAlignVertical="top"
+              style={[
+                styles.weeklyInput,
+                {
+                  backgroundColor: '#152015',
+                  borderColor: colors.pixelBorder,
+                  color: colors.textPrimary,
+                },
+              ]}
+            />
+
+            <View style={styles.weeklyFooterRow}>
+              <Text
+                style={[
+                  styles.syncStatusText,
+                  {
+                    color: weeklyNoteDirty ? colors.accentGold : colors.accent,
+                    fontFamily: fontPixel,
+                  },
+                ]}
+              >
+                {weeklyNoteDirty
+                  ? 'Unsaved edits'
+                  : savedWeeklyNoteText.length > 0
+                    ? 'Saved ✓'
+                    : 'Empty week'}
+              </Text>
+
+              <Pressable
+                onPress={handleSaveWeeklyNote}
+                disabled={savingWeeklyNote}
+                style={({ pressed }) => [
+                  styles.retroSmallBtn,
+                  {
+                    backgroundColor: weeklyNoteDirty ? colors.primary : colors.primaryDark,
+                    borderColor: colors.pixelBorder,
+                    opacity: savingWeeklyNote || pressed ? 0.82 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.retroBtnLabel,
+                    { color: colors.primaryText, fontFamily: fontPixel },
+                  ]}
+                >
+                  {savingWeeklyNote ? 'Saving...' : 'Save Note'}
+                </Text>
+              </Pressable>
             </View>
           </View>
 
-          {/* C. Quick Habit Check-in Strip */}
+          {/* Quick Habit Check-in Strip */}
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                Quick Habits
+              <Text
+                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                QUICK HABITS
               </Text>
-              <Text style={[styles.sectionMeta, { color: colors.textSecondary }]}>
+              <Text
+                style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}
+              >
                 {habits.length > 0
-                  ? `${completedHabitIds.size}/${habits.length} done`
-                  : 'Daily rituals'}
+                  ? `${completedHabitIds.size}/${habits.length} DONE`
+                  : 'DAILY QUESTS'}
               </Text>
             </View>
 
@@ -459,34 +597,37 @@ export default function HomeScreen() {
                       key={habit.id}
                       onPress={() => handleToggleHabit(habit.id)}
                       style={({ pressed }) => [
-                        styles.habitPill,
+                        styles.habitChip,
                         {
-                          backgroundColor: done ? colors.espresso : colors.surface,
-                          borderColor: done ? colors.espresso : colors.border,
-                          opacity: pressed ? 0.86 : 1,
+                          backgroundColor: done ? colors.primary : colors.surface,
+                          borderColor: colors.pixelBorder,
+                          opacity: pressed ? 0.85 : 1,
                         },
                       ]}
                     >
                       <View
                         style={[
-                          styles.miniCheckbox,
+                          styles.miniPixelCheck,
                           {
-                            backgroundColor: done ? colors.espressoText : colors.background,
-                            borderColor: done ? colors.espressoText : colors.caramel,
+                            backgroundColor: done ? colors.surfaceLight : colors.surfaceElevated,
+                            borderColor: colors.pixelBorder,
                           },
                         ]}
                       >
                         {done ? (
-                          <Check size={11} color={colors.espresso} strokeWidth={3} />
+                          <Check size={11} color={colors.textOnLight} strokeWidth={3} />
                         ) : (
-                          <HabitIcon name={habit.icon} size={11} color={colors.espresso} />
+                          <HabitIcon name={habit.icon} size={11} color={habit.color} />
                         )}
                       </View>
                       <Text
                         numberOfLines={1}
                         style={[
-                          styles.habitPillText,
-                          { color: done ? colors.espressoText : colors.textPrimary },
+                          styles.habitChipText,
+                          {
+                            color: done ? '#FFFFFF' : colors.textPrimary,
+                            fontFamily: fontPixel,
+                          },
                         ]}
                       >
                         {habit.name}
@@ -499,53 +640,71 @@ export default function HomeScreen() {
               <Pressable
                 onPress={() => router.push('/(tabs)/habits')}
                 style={[
-                  styles.emptyStripCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  styles.emptyHabitBar,
+                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
                 ]}
               >
-                <View style={[styles.miniCheckbox, { borderColor: colors.caramel }]}>
-                  <Plus size={11} color={colors.espresso} strokeWidth={2.5} />
-                </View>
-                <Text style={[styles.emptyStripText, { color: colors.textSecondary }]}>
-                  No habits yet — tap to set up your daily rituals
+                <Plus size={15} color={colors.accent} strokeWidth={2.5} />
+                <Text
+                  style={[
+                    styles.emptyHabitText,
+                    { color: colors.textSecondary, fontFamily: fontPixel },
+                  ]}
+                >
+                  Tap to add daily habits
                 </Text>
               </Pressable>
             )}
           </View>
 
-          {/* B. Daily To-Do Checklist ("Tasks") — Rounded Capsule Rows with Espresso Checkboxes */}
+          {/* Daily To-Do Checklist ("Tasks") */}
           <View
             style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              styles.pixelPanel,
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
             <View style={styles.cardHeaderRow}>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Tasks</Text>
+              <Text
+                style={[styles.panelTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}
+              >
+                DAILY TASKS
+              </Text>
               {todos.length > 0 ? (
-                <View style={[styles.countPill, { backgroundColor: colors.caramelSoft }]}>
-                  <Text style={[styles.countPillText, { color: colors.espresso }]}>
-                    {completedTodosCount}/{todos.length} done
+                <View
+                  style={[
+                    styles.countBadge,
+                    { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.countBadgeText,
+                      { color: colors.textOnLight, fontFamily: fontPixel },
+                    ]}
+                  >
+                    {completedTodosCount}/{todos.length}
                   </Text>
                 </View>
               ) : null}
             </View>
 
-            {/* Quick Add Task Input */}
-            <View
-              style={[
-                styles.todoInputRow,
-                { backgroundColor: colors.background, borderColor: colors.border },
-              ]}
-            >
+            <View style={styles.todoInputRow}>
               <TextInput
                 value={newTodoText}
                 onChangeText={setNewTodoText}
-                placeholder="Add a task for this day..."
+                placeholder="Add a task for today..."
                 placeholderTextColor={colors.textMuted}
                 returnKeyType="done"
                 onSubmitEditing={handleAddTodo}
-                style={[styles.todoInput, { color: colors.textPrimary }]}
+                style={[
+                  styles.todoInput,
+                  {
+                    backgroundColor: '#152015',
+                    borderColor: colors.pixelBorder,
+                    color: colors.textPrimary,
+                  },
+                ]}
               />
               <Pressable
                 onPress={handleAddTodo}
@@ -553,15 +712,16 @@ export default function HomeScreen() {
                 style={[
                   styles.todoAddBtn,
                   {
-                    backgroundColor: newTodoText.trim() ? colors.espresso : colors.caramelSoft,
+                    backgroundColor: newTodoText.trim() ? colors.primary : colors.surfaceElevated,
+                    borderColor: colors.pixelBorder,
                   },
                 ]}
                 accessibilityLabel="Add task"
               >
                 <Plus
                   size={18}
-                  color={newTodoText.trim() ? colors.espressoText : colors.textSecondary}
-                  strokeWidth={2.4}
+                  color={newTodoText.trim() ? '#FFFFFF' : colors.textMuted}
+                  strokeWidth={2.6}
                 />
               </Pressable>
             </View>
@@ -572,8 +732,11 @@ export default function HomeScreen() {
                   <View
                     key={item.id}
                     style={[
-                      styles.todoCapsuleRow,
-                      { backgroundColor: colors.background, borderColor: colors.border },
+                      styles.todoPixelRow,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.pixelBorder,
+                      },
                     ]}
                   >
                     <Pressable
@@ -582,24 +745,25 @@ export default function HomeScreen() {
                     >
                       <View
                         style={[
-                          styles.squareCheckbox,
+                          styles.pixelCheckbox,
                           {
-                            backgroundColor: item.is_completed ? colors.espresso : colors.surface,
-                            borderColor: item.is_completed ? colors.espresso : colors.caramel,
+                            backgroundColor: item.is_completed
+                              ? colors.primary
+                              : colors.surface,
+                            borderColor: colors.pixelBorder,
                           },
                         ]}
                       >
                         {item.is_completed ? (
-                          <Check size={13} color={colors.espressoText} strokeWidth={2.8} />
+                          <Check size={13} color="#FFFFFF" strokeWidth={3} />
                         ) : null}
                       </View>
                       <Text
                         style={[
                           styles.todoText,
                           {
-                            color: item.is_completed ? colors.textSecondary : colors.textPrimary,
+                            color: item.is_completed ? colors.textMuted : colors.textPrimary,
                             textDecorationLine: item.is_completed ? 'line-through' : 'none',
-                            opacity: item.is_completed ? 0.72 : 1,
                           },
                         ]}
                       >
@@ -613,116 +777,211 @@ export default function HomeScreen() {
                       style={styles.todoDeleteBtn}
                       accessibilityLabel="Delete task"
                     >
-                      <Trash2 size={15} color={colors.textSecondary} />
+                      <Trash2 size={15} color={colors.textMuted} />
                     </Pressable>
                   </View>
                 ))}
               </View>
             ) : (
-              <Text style={[styles.emptyHintText, { color: colors.textSecondary }]}>
-                Nothing on your list for this date yet.
+              <Text
+                style={[styles.emptyHintText, { color: colors.textMuted, fontFamily: fontPixel }]}
+              >
+                No tasks logged for this date.
               </Text>
             )}
           </View>
 
-          {/* A. Daily Narrative Journal ("My Day" / Diary) */}
-          <View
-            style={[
-              styles.card,
-              styles.journalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.cardHeaderRow}>
-              <View style={styles.journalTitleCluster}>
-                <BookOpenText size={18} color={colors.espresso} strokeWidth={2} />
-                <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>My Day</Text>
+          {/* Daily Journal Card — Pixel Cat Perching on Light Title Pill + Dark Editor + Submit */}
+          <View style={styles.journalSectionWrap}>
+            {/* Pixel Cat Sitting Right on the Journal Edge */}
+            <View style={styles.journalCatHeader}>
+              <Text
+                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                DAILY JOURNAL
+              </Text>
+              <View style={styles.catPerchRight}>
+                <PixelCat variant="sitting" size={64} />
               </View>
-
-              {journalEntry ? (
-                <Pressable
-                  onPress={() => setEditorVisible(true)}
-                  style={[styles.editPill, { backgroundColor: colors.caramelSoft }]}
-                >
-                  <Pencil size={13} color={colors.espresso} strokeWidth={2.2} />
-                  <Text style={[styles.editPillText, { color: colors.espresso }]}>Edit</Text>
-                </Pressable>
-              ) : null}
             </View>
 
-            {journalEntry ? (
-              <Pressable onPress={() => setEditorVisible(true)}>
-                {activeMoodOption ? (
-                  <View style={styles.moodMetaRow}>
-                    <View
-                      style={[
-                        styles.moodBadge,
-                        { backgroundColor: colors.background, borderColor: colors.border },
-                      ]}
-                    >
-                      <View
-                        style={[styles.moodDot, { backgroundColor: activeMoodOption.color }]}
-                      />
-                      <Text style={[styles.moodBadgeText, { color: colors.textPrimary }]}>
-                        Mood {activeMoodOption.value}/5 · {activeMoodOption.label}
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
+            {/* Light #E8ECE8 Pixel-Bordered "Entry Title" Pill */}
+            <View
+              style={[
+                styles.entryTitleBanner,
+                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <TextInput
+                value={entryTitle}
+                onChangeText={(text) => {
+                  setEntryTitle(text);
+                  setEntryJustSaved(false);
+                }}
+                placeholder="Entry Title"
+                placeholderTextColor={colors.textMutedOnLight}
+                maxLength={120}
+                style={[
+                  styles.entryTitleInput,
+                  { color: colors.textOnLight, fontFamily: fontPixel },
+                ]}
+              />
+            </View>
 
-                {journalEntry.photo_uri ? (
+            {/* Dark #1E2B1E "Write something..." Text Area + Mood & Photo + Submit */}
+            <View
+              style={[
+                styles.journalEditorBox,
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+              ]}
+            >
+              {/* Compact Mood 1–5 Pixel Strip */}
+              <View style={styles.moodStrip}>
+                <Text
+                  style={[styles.moodStripLabel, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                >
+                  MOOD
+                </Text>
+                <View style={styles.moodChipsRow}>
+                  {MOOD_OPTIONS.map((option) => {
+                    const active = entryMood === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        onPress={() => {
+                          setEntryMood(option.value);
+                          setEntryJustSaved(false);
+                        }}
+                        style={[
+                          styles.moodChip,
+                          {
+                            backgroundColor: active ? option.color : colors.surfaceElevated,
+                            borderColor: colors.pixelBorder,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.moodChipText,
+                            {
+                              color: active ? '#111611' : colors.textSecondary,
+                              fontFamily: fontPixel,
+                            },
+                          ]}
+                        >
+                          {option.value}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Optional Photo Memory */}
+              {entryPhotoUri ? (
+                <View
+                  style={[styles.photoPreviewBox, { borderColor: colors.pixelBorder }]}
+                >
                   <Image
-                    source={{ uri: journalEntry.photo_uri }}
+                    source={{ uri: entryPhotoUri }}
                     style={styles.journalPhoto}
                     resizeMode="cover"
                   />
-                ) : null}
+                  <Pressable
+                    onPress={() => {
+                      setEntryPhotoUri(null);
+                      setEntryJustSaved(false);
+                    }}
+                    style={[
+                      styles.removePhotoBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                    ]}
+                    accessibilityLabel="Remove photo"
+                  >
+                    <X size={15} color={colors.textPrimary} />
+                  </Pressable>
+                </View>
+              ) : null}
 
-                <Text style={[styles.journalHeading, { color: colors.textPrimary }]}>
-                  {journalEntry.title}
-                </Text>
+              {/* Multi-Line Narrative Diary Area */}
+              <TextInput
+                value={entryContent}
+                onChangeText={(text) => {
+                  setEntryContent(text);
+                  setEntryJustSaved(false);
+                }}
+                placeholder="Write something..."
+                placeholderTextColor={colors.textMuted}
+                multiline
+                textAlignVertical="top"
+                style={[styles.journalTextArea, { color: colors.textPrimary }]}
+              />
 
-                {journalEntry.content ? (
-                  <Text style={[styles.journalProse, { color: colors.textSecondary }]}>
-                    {journalEntry.content}
-                  </Text>
-                ) : null}
-              </Pressable>
-            ) : (
-              <View style={styles.emptyJournalBox}>
-                <Text style={[styles.emptyJournalPrompt, { color: colors.textSecondary }]}>
-                  Capture the story of today — what stood out, how you felt, and the moments worth
-                  keeping.
-                </Text>
+              {/* Bottom Action Bar: Photo Button + Delete + Retro Submit Button */}
+              <View style={[styles.journalActionBar, { borderTopColor: colors.surfaceElevated }]}>
+                <View style={styles.journalLeftActions}>
+                  <Pressable
+                    onPress={handlePickJournalPhoto}
+                    style={[
+                      styles.iconPixelBtn,
+                      { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+                    ]}
+                    accessibilityLabel="Attach photo memory"
+                  >
+                    <ImagePlus size={16} color={colors.accent} />
+                  </Pressable>
+
+                  {journalEntry ? (
+                    <Pressable
+                      onPress={handleDeleteJournal}
+                      style={[
+                        styles.iconPixelBtn,
+                        { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
+                      ]}
+                      accessibilityLabel="Delete journal entry"
+                    >
+                      <Trash2 size={15} color={colors.danger} />
+                    </Pressable>
+                  ) : null}
+
+                  {entryJustSaved ? (
+                    <Text
+                      style={[
+                        styles.savedIndicator,
+                        { color: colors.accent, fontFamily: fontPixel },
+                      ]}
+                    >
+                      Saved ✓
+                    </Text>
+                  ) : null}
+                </View>
+
                 <Pressable
-                  onPress={() => setEditorVisible(true)}
+                  onPress={handleSubmitJournal}
+                  disabled={submittingEntry}
                   style={({ pressed }) => [
-                    styles.primaryFullPillBtn,
+                    styles.submitBtn,
                     {
-                      backgroundColor: colors.espresso,
-                      opacity: pressed ? 0.88 : 1,
+                      backgroundColor: colors.primary,
+                      borderColor: colors.pixelBorder,
+                      opacity: submittingEntry || pressed ? 0.85 : 1,
                     },
                   ]}
                 >
-                  <Feather size={16} color={colors.espressoText} strokeWidth={2.2} />
-                  <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
-                    Write Today’s Entry
+                  <Text
+                    style={[
+                      styles.submitBtnText,
+                      { color: colors.primaryText, fontFamily: fontPixel },
+                    ]}
+                  >
+                    {submittingEntry ? 'Saving...' : 'Submit'}
                   </Text>
                 </Pressable>
               </View>
-            )}
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      <JournalEditorModal
-        visible={editorVisible}
-        date={selectedDate}
-        existingEntry={journalEntry}
-        onClose={() => setEditorVisible(false)}
-        onSave={handleSaveJournal}
-        onDelete={handleDeleteJournal}
-      />
     </SafeAreaView>
   );
 }
@@ -744,54 +1003,58 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 2,
+    gap: 10,
   },
-  brandRow: {
+  brandCluster: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 2,
+    gap: 10,
+    flex: 1,
   },
   brandKicker: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 1.8,
+    marginBottom: 2,
   },
   dateTitle: {
-    fontSize: 24,
+    fontSize: 17,
     fontWeight: '700',
-    letterSpacing: -0.4,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  todayPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
+  todayBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
   },
-  todayPillText: {
-    fontSize: 12,
+  todayBtnText: {
+    fontSize: 11,
     fontWeight: '700',
   },
   calendarToggleBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
+  pixelPanel: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 14,
   },
-  calendarCard: {
-    padding: 12,
-    paddingBottom: 14,
+  calendarPanel: {
+    padding: 10,
+    paddingBottom: 12,
   },
   legendRow: {
     flexDirection: 'row',
@@ -799,64 +1062,84 @@ const styles = StyleSheet.create({
     gap: 18,
     marginTop: 8,
     paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  legendDot: {
+  legendPixel: {
     width: 7,
     height: 7,
-    borderRadius: 4,
+    borderRadius: 1,
   },
   legendText: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 10,
+    fontWeight: '700',
   },
-  quoteBanner: {
-    flexDirection: 'row',
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  quoteAccentBar: {
-    width: 5,
-  },
-  quoteBody: {
-    flex: 1,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-  },
-  quoteHeaderRow: {
+  weeklyHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 4,
   },
-  quoteLabelRow: {
+  weeklyTitleCluster: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
-  kickerLabel: {
+  panelTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+  },
+  weekBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 2,
+  },
+  weekBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.4,
   },
-  quoteText: {
+  weekRangeSubtitle: {
+    fontSize: 11,
+    marginBottom: 10,
+  },
+  weeklyInput: {
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     fontSize: 14,
-    lineHeight: 22,
-    fontStyle: 'italic',
+    lineHeight: 21,
+    minHeight: 82,
+    marginBottom: 10,
   },
-  quoteAttribution: {
+  weeklyFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  syncStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  retroSmallBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  retroBtnLabel: {
     fontSize: 12,
-    fontWeight: '500',
-    marginTop: 6,
+    fontWeight: '700',
   },
   sectionBlock: {
-    gap: 10,
+    gap: 8,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -865,209 +1148,255 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: -0.2,
+    letterSpacing: 1.2,
   },
   sectionMeta: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
   },
   habitsStripContent: {
     gap: 8,
     paddingRight: 8,
   },
-  habitPill: {
+  habitChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    borderRadius: 999,
-    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     maxWidth: 190,
   },
-  miniCheckbox: {
+  miniPixelCheck: {
     width: 20,
     height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
+    borderRadius: 4,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  habitPillText: {
-    fontSize: 13,
-    fontWeight: '600',
+  habitChipText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
-  emptyStripCard: {
+  emptyHabitBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    borderRadius: 16,
-    borderWidth: 1,
+    gap: 8,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     paddingHorizontal: 14,
-    paddingVertical: 13,
+    paddingVertical: 12,
   },
-  emptyStripText: {
-    fontSize: 13,
-    fontWeight: '500',
-    flex: 1,
+  emptyHabitText: {
+    fontSize: 12,
   },
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  countPill: {
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 999,
+  countBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 2,
   },
-  countPillText: {
-    fontSize: 12,
+  countBadgeText: {
+    fontSize: 11,
     fontWeight: '700',
   },
   todoInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingLeft: 16,
-    paddingRight: 6,
-    paddingVertical: 5,
-    marginBottom: 12,
+    gap: 8,
+    marginBottom: 10,
   },
   todoInput: {
     flex: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     fontSize: 14,
-    paddingVertical: 6,
   },
   todoAddBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   todoList: {
     gap: 8,
   },
-  todoCapsuleRow: {
+  todoPixelRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
   },
   todoTapArea: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 10,
     flex: 1,
     paddingRight: 8,
   },
-  squareCheckbox: {
+  pixelCheckbox: {
     width: 22,
     height: 22,
-    borderRadius: 6,
-    borderWidth: 1.8,
+    borderRadius: 4,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   todoText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
-    fontWeight: '500',
     flex: 1,
   },
   todoDeleteBtn: {
     padding: 4,
   },
   emptyHintText: {
-    fontSize: 13,
+    fontSize: 12,
     textAlign: 'center',
+    paddingVertical: 8,
+  },
+  journalSectionWrap: {
+    marginTop: 2,
+  },
+  journalCatHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    marginBottom: -4,
+    zIndex: 2,
+  },
+  catPerchRight: {
+    marginRight: 10,
+  },
+  entryTitleBanner: {
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 4,
+    paddingHorizontal: 14,
     paddingVertical: 10,
+    marginBottom: 8,
   },
-  journalCard: {
-    padding: 18,
+  entryTitleInput: {
+    fontSize: 16,
+    fontWeight: '700',
+    paddingVertical: 2,
   },
-  journalTitleCluster: {
+  journalEditorBox: {
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    padding: 14,
+    gap: 12,
+  },
+  moodStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  editPill: {
+  moodStripLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  moodChipsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
+    gap: 6,
   },
-  editPillText: {
+  moodChip: {
+    width: 34,
+    height: 30,
+    borderRadius: 4,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moodChipText: {
     fontSize: 12,
     fontWeight: '700',
   },
-  moodMetaRow: {
-    flexDirection: 'row',
-    marginBottom: 12,
-  },
-  moodBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  moodDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  moodBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
+  photoPreviewBox: {
+    borderRadius: 6,
+    borderWidth: 2,
+    overflow: 'hidden',
+    position: 'relative',
   },
   journalPhoto: {
     width: '100%',
-    height: 188,
-    borderRadius: 14,
-    marginBottom: 14,
+    height: 180,
   },
-  journalHeading: {
-    fontSize: 19,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    marginBottom: 8,
-  },
-  journalProse: {
-    fontSize: 15,
-    lineHeight: 24,
-  },
-  emptyJournalBox: {
-    gap: 14,
-    paddingTop: 2,
-  },
-  emptyJournalPrompt: {
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  primaryFullPillBtn: {
-    width: '100%',
-    flexDirection: 'row',
+  removePhotoBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 4,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 999,
   },
-  primaryFullPillBtnText: {
+  journalTextArea: {
     fontSize: 15,
+    lineHeight: 24,
+    minHeight: 160,
+  },
+  journalActionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  journalLeftActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconPixelBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  savedIndicator: {
+    fontSize: 11,
     fontWeight: '700',
+  },
+  submitBtn: {
+    paddingHorizontal: 22,
+    paddingVertical: 10,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  submitBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
 });

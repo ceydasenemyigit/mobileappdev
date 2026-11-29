@@ -24,7 +24,7 @@ interface MediaDetailModalProps {
 }
 
 export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetailModalProps) {
-  const { colors } = useAppTheme();
+  const { colors, fontPixel } = useAppTheme();
 
   if (!item) {
     return null;
@@ -61,39 +61,47 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
         <View
           style={[
             styles.header,
-            { backgroundColor: colors.surface, borderBottomColor: colors.border },
+            { backgroundColor: colors.surface, borderBottomColor: colors.pixelBorder },
           ]}
         >
           <Pressable
             onPress={onClose}
             hitSlop={10}
-            style={[styles.roundBtn, { backgroundColor: colors.background }]}
-            accessibilityLabel="Close detail"
+            style={[
+              styles.squareBtn,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+            ]}
           >
-            <X size={18} color={colors.espresso} />
+            <X size={18} color={colors.textPrimary} />
           </Pressable>
 
-          <Text style={[styles.kicker, { color: colors.textSecondary }]}>{typeBadge}</Text>
+          <Text style={[styles.kicker, { color: colors.accent, fontFamily: fontPixel }]}>
+            {typeBadge}
+          </Text>
 
           <Pressable
             onPress={() => {
               onClose();
               onEdit(item);
             }}
-            style={[styles.editPill, { backgroundColor: colors.caramelSoft }]}
+            style={[
+              styles.editBtn,
+              { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+            ]}
           >
-            <Pencil size={13} color={colors.espresso} strokeWidth={2.2} />
-            <Text style={[styles.editText, { color: colors.espresso }]}>Edit</Text>
+            <Pencil size={13} color={colors.textOnLight} strokeWidth={2.2} />
+            <Text style={[styles.editText, { color: colors.textOnLight, fontFamily: fontPixel }]}>
+              Edit
+            </Text>
           </Pressable>
         </View>
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          {/* Cover Frame */}
           <View style={styles.coverShowcase}>
             <View
               style={[
                 styles.coverFrame,
-                { backgroundColor: colors.surface, borderColor: colors.caramel },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
               <MediaCover
@@ -106,78 +114,78 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
             </View>
           </View>
 
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
+          <Text style={[styles.title, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+            {item.title}
+          </Text>
           <Text style={[styles.creator, { color: colors.textSecondary }]}>{item.creator}</Text>
 
-          {/* Rating & Completion Date */}
           <View style={styles.metaRow}>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
                   key={n}
                   size={17}
-                  color={n <= item.rating ? colors.espresso : colors.caramel}
-                  fill={n <= item.rating ? colors.espresso : 'transparent'}
+                  color={n <= item.rating ? colors.accentGold : colors.surfaceElevated}
+                  fill={n <= item.rating ? colors.accentGold : 'transparent'}
                 />
               ))}
             </View>
-            <View style={[styles.metaDot, { backgroundColor: colors.caramel }]} />
             <View style={styles.dateRow}>
-              <Calendar size={14} color={colors.textSecondary} />
-              <Text style={[styles.dateText, { color: colors.textSecondary }]}>
+              <Calendar size={13} color={colors.accent} />
+              <Text style={[styles.dateText, { color: colors.textPrimary, fontFamily: fontPixel }]}>
                 {formatDisplayDate(item.completed_date)}
               </Text>
             </View>
           </View>
 
-          {/* Favorite Quote Card */}
           {item.favorite_quote ? (
             <View
               style={[
                 styles.quoteCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
               ]}
             >
-              <View style={[styles.quoteAccent, { backgroundColor: colors.caramel }]} />
-              <View style={styles.quoteContent}>
-                <View style={styles.quoteHeader}>
-                  <Quote size={13} color={colors.espresso} strokeWidth={2.2} />
-                  <Text style={[styles.quoteLabel, { color: colors.textSecondary }]}>
-                    FAVORITE QUOTE
-                  </Text>
-                </View>
-                <Text style={[styles.quoteBody, { color: colors.textPrimary }]}>
-                  “{item.favorite_quote}”
+              <View style={styles.quoteHeader}>
+                <Quote size={13} color={colors.textOnLight} strokeWidth={2.2} />
+                <Text
+                  style={[styles.quoteLabel, { color: colors.textOnLight, fontFamily: fontPixel }]}
+                >
+                  FAVORITE QUOTE
                 </Text>
               </View>
+              <Text style={[styles.quoteBody, { color: colors.textOnLight }]}>
+                “{item.favorite_quote}”
+              </Text>
             </View>
           ) : null}
 
-          {/* Personal Notes */}
           {item.notes ? (
             <View
               style={[
                 styles.notesCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
-              <Text style={[styles.notesLabel, { color: colors.textSecondary }]}>REFLECTIONS</Text>
+              <Text
+                style={[styles.notesLabel, { color: colors.accent, fontFamily: fontPixel }]}
+              >
+                NOTES
+              </Text>
               <Text style={[styles.notesBody, { color: colors.textPrimary }]}>{item.notes}</Text>
             </View>
           ) : null}
 
           <Pressable
             onPress={handleDelete}
-            style={({ pressed }) => [
+            style={[
               styles.deleteButton,
-              {
-                backgroundColor: pressed ? colors.dangerSoft : colors.surface,
-                borderColor: colors.border,
-              },
+              { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
             ]}
           >
             <Trash2 size={15} color={colors.danger} />
-            <Text style={[styles.deleteText, { color: colors.danger }]}>Remove from Shelf</Text>
+            <Text style={[styles.deleteText, { color: colors.danger, fontFamily: fontPixel }]}>
+              Remove from Shelf
+            </Text>
           </Pressable>
         </ScrollView>
       </SafeAreaView>
@@ -186,150 +194,84 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
+  safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: 3,
   },
-  roundBtn: {
+  squareBtn: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: 6,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.8,
-  },
-  editPill: {
+  kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.6 },
+  editBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 6,
+    borderWidth: 2,
   },
-  editText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  coverShowcase: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
+  editText: { fontSize: 12, fontWeight: '700' },
+  content: { padding: 18, paddingBottom: 40 },
+  coverShowcase: { alignItems: 'center', marginBottom: 18 },
   coverFrame: {
-    width: 186,
+    width: 184,
     padding: 8,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
   },
-  title: {
-    fontSize: 23,
-    fontWeight: '700',
-    textAlign: 'center',
-    letterSpacing: -0.3,
-  },
-  creator: {
-    fontSize: 15,
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 14,
-  },
+  title: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  creator: { fontSize: 14, textAlign: 'center', marginTop: 4, marginBottom: 14 },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    marginBottom: 24,
+    gap: 14,
+    marginBottom: 20,
     flexWrap: 'wrap',
   },
-  starsRow: {
-    flexDirection: 'row',
-    gap: 3,
-  },
-  metaDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  dateText: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
+  starsRow: { flexDirection: 'row', gap: 3 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  dateText: { fontSize: 11, fontWeight: '700' },
   quoteCard: {
-    flexDirection: 'row',
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
-    marginBottom: 16,
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    padding: 15,
+    marginBottom: 14,
   },
-  quoteAccent: {
-    width: 5,
-  },
-  quoteContent: {
-    flex: 1,
-    padding: 16,
-  },
-  quoteHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  quoteLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
-  quoteBody: {
-    fontSize: 15,
-    lineHeight: 23,
-    fontStyle: 'italic',
-  },
+  quoteHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  quoteLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.1 },
+  quoteBody: { fontSize: 15, lineHeight: 23, fontStyle: 'italic' },
   notesCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 24,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 15,
+    marginBottom: 20,
   },
-  notesLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    marginBottom: 8,
-  },
-  notesBody: {
-    fontSize: 15,
-    lineHeight: 23,
-  },
+  notesLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 8 },
+  notesBody: { fontSize: 14, lineHeight: 22 },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingVertical: 13,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingVertical: 12,
   },
-  deleteText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  deleteText: { fontSize: 13, fontWeight: '700' },
 });

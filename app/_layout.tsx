@@ -58,6 +58,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="birthdays" />
+              <Stack.Screen name="quotes" />
             </Stack>
           </AppLockProvider>
         </CompanionProvider>

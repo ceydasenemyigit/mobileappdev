@@ -3,11 +3,9 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,12 +21,9 @@ import {
   KeyRound,
   Lock,
   Quote,
-  Search,
-  Share2,
   ShieldCheck,
   ShieldOff,
   Sparkles,
-  X,
 } from 'lucide-react-native';
 
 import { useAppLock } from '@/components/LockScreen';
@@ -86,7 +81,6 @@ export default function InsightsScreen() {
   const [availableYears, setAvailableYears] = useState<number[]>([currentYear, currentYear - 1]);
   const [stats, setStats] = useState<YearInReviewStats>(() => EMPTY_STATS(currentYear));
   const [quotes, setQuotes] = useState<DailyQuote[]>([]);
-  const [quoteSearch, setQuoteSearch] = useState('');
   const [birthdays, setBirthdays] = useState<Birthday[]>([]);
 
   const [pinModalVisible, setPinModalVisible] = useState(false);
@@ -132,35 +126,14 @@ export default function InsightsScreen() {
     return `${birthdays.length} saved • Next: ${next.birthday.person_name} (${dateStr})`;
   }, [birthdays]);
 
-  const filteredQuotes = useMemo(() => {
-    const query = quoteSearch.trim().toLowerCase();
-    if (!query) {
-      return quotes;
+  const quotesSubtitle = useMemo(() => {
+    if (quotes.length === 0) {
+      return 'Save favorite passages from your books';
     }
-    return quotes.filter(
-      (item) =>
-        item.quote.toLowerCase().includes(query) ||
-        item.title.toLowerCase().includes(query) ||
-        item.creator.toLowerCase().includes(query) ||
-        (item.page_number?.toLowerCase().includes(query) ?? false)
-    );
-  }, [quoteSearch, quotes]);
-
-  const formatPageBadge = (page: string) => {
-    const trimmed = page.trim();
-    return /^p\.?\s*/i.test(trimmed) ? trimmed : `p. ${trimmed}`;
-  };
-
-  const handleShareQuote = async (item: DailyQuote) => {
-    try {
-      const pageSuffix = item.page_number ? ` (${formatPageBadge(item.page_number)})` : '';
-      await Share.share({
-        message: `“${item.quote}”\n— ${item.title}, ${item.creator}${pageSuffix}`,
-      });
-    } catch {
-      // User dismissed share sheet
-    }
-  };
+    return quotes.length === 1
+      ? '1 saved quote from your books'
+      : `${quotes.length} saved quotes from your books`;
+  }, [quotes.length]);
 
   const openPinModal = (mode: PinModalMode) => {
     setPinModalMode(mode);
@@ -419,157 +392,49 @@ export default function InsightsScreen() {
           <ChevronRight size={19} color={colors.accent} strokeWidth={2.4} />
         </Pressable>
 
-        {/* Quotes Jar */}
-        <View style={styles.sectionBlock}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionTitleRow}>
-              <Quote size={16} color={colors.accentGold} strokeWidth={2.2} />
-              <Text
-                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
-              >
-                QUOTES JAR
-              </Text>
-            </View>
-            <Text style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}>
-              {quotes.length} SAVED
-            </Text>
-          </View>
-
-          {quotes.length > 0 ? (
-            <>
-              <View
-                style={[
-                  styles.searchBar,
-                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
-                ]}
-              >
-                <Search size={15} color={colors.textSecondary} />
-                <TextInput
-                  value={quoteSearch}
-                  onChangeText={setQuoteSearch}
-                  placeholder="Search quotes, titles, authors..."
-                  placeholderTextColor={colors.textMuted}
-                  style={[styles.searchInput, { color: colors.textPrimary }]}
-                />
-                {quoteSearch.length > 0 ? (
-                  <Pressable onPress={() => setQuoteSearch('')} hitSlop={8}>
-                    <X size={15} color={colors.textSecondary} />
-                  </Pressable>
-                ) : null}
-              </View>
-
-              {filteredQuotes.length > 0 ? (
-                <View style={styles.quotesList}>
-                  {filteredQuotes.map((item) => (
-                    <View
-                      key={item.id}
-                      style={[
-                        styles.quoteCard,
-                        { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
-                      ]}
-                    >
-                      <Text style={[styles.quoteBody, { color: colors.textOnLight }]}>
-                        “{item.quote}”
-                      </Text>
-
-                      <View style={styles.quoteFooter}>
-                        <View style={styles.quoteAttributionCol}>
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              styles.quoteTitle,
-                              { color: colors.textOnLight, fontFamily: fontPixel },
-                            ]}
-                          >
-                            {item.title}
-                          </Text>
-                          <View style={styles.quoteMetaSubRow}>
-                            <Text
-                              numberOfLines={1}
-                              style={[styles.quoteCreator, { color: colors.textMutedOnLight }]}
-                            >
-                              {item.creator} · {item.type.toUpperCase()}
-                            </Text>
-                            {item.page_number ? (
-                              <View
-                                style={[
-                                  styles.quotePageBadge,
-                                  {
-                                    backgroundColor: colors.surface,
-                                    borderColor: colors.pixelBorder,
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.quotePageBadgeText,
-                                    { color: colors.accent, fontFamily: fontPixel },
-                                  ]}
-                                >
-                                  {formatPageBadge(item.page_number)}
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        </View>
-
-                        <Pressable
-                          onPress={() => handleShareQuote(item)}
-                          hitSlop={8}
-                          style={[
-                            styles.shareBtn,
-                            { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
-                          ]}
-                        >
-                          <Share2 size={12} color={colors.textPrimary} />
-                          <Text
-                            style={[
-                              styles.shareBtnText,
-                              { color: colors.textPrimary, fontFamily: fontPixel },
-                            ]}
-                          >
-                            Share
-                          </Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <View
-                  style={[
-                    styles.emptyQuotesCard,
-                    { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
-                  ]}
-                >
-                  <Text style={[styles.emptyQuotesText, { color: colors.textSecondary }]}>
-                    No quotes match “{quoteSearch}”.
-                  </Text>
-                </View>
-              )}
-            </>
-          ) : (
-            <Pressable
-              onPress={() => router.push('/(tabs)/logbook')}
+        {/* Compact Clickable Quotes Navigation Card -> Opens /quotes */}
+        <Pressable
+          onPress={() => router.push('/quotes')}
+          style={({ pressed }) => [
+            styles.birthdayNavCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.pixelBorder,
+              opacity: pressed ? 0.88 : 1,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Open Quotes screen"
+        >
+          <View style={styles.birthdayNavLeft}>
+            <View
               style={[
-                styles.emptyQuotesCard,
-                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                styles.birthdayNavIconBox,
+                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
               ]}
             >
+              <Quote size={20} color={colors.textOnLight} strokeWidth={2.4} />
+            </View>
+            <View style={styles.birthdayNavTextCol}>
               <Text
                 style={[
-                  styles.emptyQuotesTitle,
+                  styles.birthdayNavTitle,
                   { color: colors.surfaceLight, fontFamily: fontPixel },
                 ]}
               >
-                QUOTES JAR IS EMPTY
+                Quotes
               </Text>
-              <Text style={[styles.emptyQuotesText, { color: colors.textSecondary }]}>
-                Save passages in your Logbook to collect them here.
+              <Text
+                numberOfLines={1}
+                style={[styles.birthdayNavSubtitle, { color: colors.textSecondary }]}
+              >
+                {quotesSubtitle}
               </Text>
-            </Pressable>
-          )}
-        </View>
+            </View>
+          </View>
+
+          <ChevronRight size={19} color={colors.accent} strokeWidth={2.4} />
+        </Pressable>
 
         {/* Companion Avatar Selector (6 Pixel Animals) */}
         <View style={styles.sectionBlock}>
@@ -975,68 +840,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarCardLabel: { fontSize: 11, fontWeight: '700' },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 6,
-    borderWidth: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, paddingVertical: 2 },
-  quotesList: { gap: 10 },
-  quoteCard: {
-    borderRadius: 8,
-    borderWidth: 3,
-    borderBottomWidth: 5,
-    padding: 14,
-    gap: 10,
-  },
-  quoteBody: { fontSize: 14, lineHeight: 22, fontStyle: 'italic' },
-  quoteFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  quoteAttributionCol: { flex: 1 },
-  quoteTitle: { fontSize: 12, fontWeight: '700' },
-  quoteMetaSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 3,
-    flexWrap: 'wrap',
-  },
-  quoteCreator: { fontSize: 11 },
-  quotePageBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
-    borderWidth: 1.5,
-  },
-  quotePageBadgeText: { fontSize: 9, fontWeight: '700' },
-  shareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 2,
-  },
-  shareBtnText: { fontSize: 10, fontWeight: '700' },
-  emptyQuotesCard: {
-    borderRadius: 8,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    padding: 18,
-    alignItems: 'center',
-    gap: 6,
-  },
-  emptyQuotesTitle: { fontSize: 13, fontWeight: '700', letterSpacing: 0.8 },
-  emptyQuotesText: { fontSize: 13, textAlign: 'center', lineHeight: 20 },
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,

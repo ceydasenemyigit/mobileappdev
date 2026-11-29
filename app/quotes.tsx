@@ -160,7 +160,7 @@ export default function QuotesScreen() {
           ]}
           accessibilityLabel="Open Logbook to add quotes"
         >
-          <BookMarked size={16} color="#FFFFFF" strokeWidth={2.4} />
+          <BookMarked size={16} color={colors.primaryText} strokeWidth={2.4} />
         </Pressable>
       </View>
 
@@ -240,7 +240,7 @@ export default function QuotesScreen() {
                     style={[
                       styles.filterPillText,
                       {
-                        color: activeMediaId === null ? '#FFFFFF' : colors.textSecondary,
+                        color: activeMediaId === null ? colors.primaryText : colors.textSecondary,
                         fontFamily: fontPixel,
                       },
                     ]}
@@ -270,7 +270,7 @@ export default function QuotesScreen() {
                         style={[
                           styles.filterPillText,
                           {
-                            color: selected ? '#FFFFFF' : colors.textSecondary,
+                            color: selected ? colors.primaryText : colors.textSecondary,
                             fontFamily: fontPixel,
                           },
                         ]}
@@ -426,8 +426,10 @@ export default function QuotesScreen() {
                 { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
               ]}
             >
-              <BookMarked size={15} color="#FFFFFF" strokeWidth={2.5} />
-              <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+              <BookMarked size={15} color={colors.primaryText} strokeWidth={2.5} />
+              <Text
+                style={[styles.emptyCtaText, { color: colors.primaryText, fontFamily: fontPixel }]}
+              >
                 Open Logbook
               </Text>
             </Pressable>

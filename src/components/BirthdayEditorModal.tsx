@@ -308,7 +308,7 @@ export function BirthdayEditorModal({
                 },
               ]}
             >
-              <Text style={[styles.saveBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+              <Text style={[styles.saveBtnText, { color: colors.primaryText, fontFamily: fontPixel }]}>
                 {saving ? 'Saving...' : 'Save Birthday'}
               </Text>
             </Pressable>

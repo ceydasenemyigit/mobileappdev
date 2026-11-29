@@ -20,6 +20,7 @@ import {
   Flame,
   KeyRound,
   Lock,
+  Palette,
   Quote,
   ShieldCheck,
   ShieldOff,
@@ -37,7 +38,7 @@ import {
   getSavedQuotes,
   getYearInReviewStats,
 } from '@/db/database';
-import { useAppTheme } from '@/theme';
+import { THEME_PALETTES, useAppTheme } from '@/theme';
 import {
   COMPANION_AVATARS,
   type Birthday,
@@ -62,7 +63,7 @@ const EMPTY_STATS = (year: number): YearInReviewStats => ({
 });
 
 export default function InsightsScreen() {
-  const { colors, fontPixel } = useAppTheme();
+  const { colors, fontPixel, themeId, palette, selectTheme } = useAppTheme();
   const { avatar, selectAvatar } = useCompanion();
   const {
     hasPin,
@@ -211,7 +212,10 @@ export default function InsightsScreen() {
                 <Text
                   style={[
                     styles.yearChipText,
-                    { color: active ? '#FFFFFF' : colors.textSecondary, fontFamily: fontPixel },
+                    {
+                      color: active ? colors.primaryText : colors.textSecondary,
+                      fontFamily: fontPixel,
+                    },
                   ]}
                 >
                   {yr}
@@ -235,7 +239,7 @@ export default function InsightsScreen() {
                 { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
               ]}
             >
-              <BookOpenText size={17} color="#FFFFFF" strokeWidth={2.2} />
+              <BookOpenText size={17} color={colors.primaryText} strokeWidth={2.2} />
             </View>
             <Text style={[styles.bentoValue, { color: colors.textOnLight, fontFamily: fontPixel }]}>
               {stats.totalJournalEntries}
@@ -442,12 +446,20 @@ export default function InsightsScreen() {
             <View style={styles.sectionTitleRow}>
               <PixelCompanion avatar={avatar} variant="badge" size={20} />
               <Text
-                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.textOnBackground, fontFamily: fontPixel },
+                ]}
               >
                 PIXEL COMPANION
               </Text>
             </View>
-            <Text style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}>
+            <Text
+              style={[
+                styles.sectionMeta,
+                { color: colors.textMutedOnBackground, fontFamily: fontPixel },
+              ]}
+            >
               {avatar.toUpperCase()}
             </Text>
           </View>
@@ -478,7 +490,7 @@ export default function InsightsScreen() {
                         { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
                       ]}
                     >
-                      <Check size={9} color="#FFFFFF" strokeWidth={3} />
+                      <Check size={9} color={colors.primaryText} strokeWidth={3} />
                     </View>
                   ) : null}
                   <PixelCompanion avatar={item.id} variant="sitting" size={48} />
@@ -499,13 +511,122 @@ export default function InsightsScreen() {
           </ScrollView>
         </View>
 
+        {/* Theme Palette Selector (8 Soft Retro Color Themes) */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionTitleRow}>
+              <Palette size={16} color={colors.textOnBackground} strokeWidth={2.2} />
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.textOnBackground, fontFamily: fontPixel },
+                ]}
+              >
+                THEME PALETTE
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.sectionMeta,
+                { color: colors.textMutedOnBackground, fontFamily: fontPixel },
+              ]}
+            >
+              {palette.name.toUpperCase()}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.themePaletteCard,
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+            ]}
+          >
+            <View style={styles.themeSwatchGrid}>
+              {THEME_PALETTES.map((item) => {
+                const selected = themeId === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => selectTheme(item.id)}
+                    style={({ pressed }) => [
+                      styles.themeSwatchTile,
+                      {
+                        backgroundColor: selected ? colors.surfaceLight : colors.surfaceElevated,
+                        borderColor: colors.pixelBorder,
+                        opacity: pressed ? 0.86 : 1,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${item.name} theme`}
+                  >
+                    <View
+                      style={[
+                        styles.themeSwatchPreview,
+                        {
+                          backgroundColor: item.colors.background,
+                          borderColor: colors.pixelBorder,
+                        },
+                      ]}
+                    >
+                      <View style={styles.themeSwatchBottomBar}>
+                        <View
+                          style={[
+                            styles.themeSwatchHalf,
+                            { backgroundColor: item.colors.surface },
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.themeSwatchHalf,
+                            { backgroundColor: item.colors.surfaceLight },
+                          ]}
+                        />
+                      </View>
+                      {selected ? (
+                        <View
+                          style={[
+                            styles.themeSelectedBadge,
+                            {
+                              backgroundColor: item.colors.primary,
+                              borderColor: colors.pixelBorder,
+                            },
+                          ]}
+                        >
+                          <Check size={9} color={item.colors.primaryText} strokeWidth={3} />
+                        </View>
+                      ) : null}
+                    </View>
+
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.themeSwatchLabel,
+                        {
+                          color: selected ? colors.textOnLight : colors.textPrimary,
+                          fontFamily: fontPixel,
+                        },
+                      ]}
+                    >
+                      {item.shortName}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+
         {/* Security & App Lock Settings */}
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleRow}>
-              <Lock size={16} color={colors.accent} strokeWidth={2.2} />
+              <Lock size={16} color={colors.textOnBackground} strokeWidth={2.2} />
               <Text
-                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.textOnBackground, fontFamily: fontPixel },
+                ]}
               >
                 SECURITY & LOCK
               </Text>
@@ -522,7 +643,10 @@ export default function InsightsScreen() {
               <Text
                 style={[
                   styles.statusBadgeText,
-                  { color: hasPin ? '#FFFFFF' : colors.textSecondary, fontFamily: fontPixel },
+                  {
+                    color: hasPin ? colors.primaryText : colors.textSecondary,
+                    fontFamily: fontPixel,
+                  },
                 ]}
               >
                 {hasPin ? 'LOCKED' : 'OFF'}
@@ -553,9 +677,12 @@ export default function InsightsScreen() {
                     },
                   ]}
                 >
-                  <ShieldCheck size={16} color="#FFFFFF" />
+                  <ShieldCheck size={16} color={colors.primaryText} />
                   <Text
-                    style={[styles.retroFullBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}
+                    style={[
+                      styles.retroFullBtnText,
+                      { color: colors.primaryText, fontFamily: fontPixel },
+                    ]}
                   >
                     Enable 4-Digit PIN
                   </Text>
@@ -635,7 +762,7 @@ export default function InsightsScreen() {
                       value={biometricsEnabled}
                       onValueChange={toggleBiometrics}
                       trackColor={{ false: colors.surfaceElevated, true: colors.primary }}
-                      thumbColor="#E8ECE8"
+                      thumbColor={colors.surfaceLight}
                     />
                   </View>
                 ) : null}
@@ -686,9 +813,12 @@ export default function InsightsScreen() {
                       },
                     ]}
                   >
-                    <Lock size={15} color="#FFFFFF" />
+                    <Lock size={15} color={colors.primaryText} />
                     <Text
-                      style={[styles.retroFullBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}
+                      style={[
+                        styles.retroFullBtnText,
+                        { color: colors.primaryText, fontFamily: fontPixel },
+                      ]}
                     >
                       Lock App Now
                     </Text>
@@ -840,6 +970,60 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarCardLabel: { fontSize: 11, fontWeight: '700' },
+  themePaletteCard: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    padding: 10,
+  },
+  themeSwatchGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 9,
+  },
+  themeSwatchTile: {
+    width: '23.5%',
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 6,
+    alignItems: 'center',
+    gap: 5,
+  },
+  themeSwatchPreview: {
+    width: '100%',
+    aspectRatio: 1.15,
+    borderRadius: 4,
+    borderWidth: 2,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    position: 'relative',
+  },
+  themeSwatchBottomBar: {
+    flexDirection: 'row',
+    height: '34%',
+    width: '100%',
+  },
+  themeSwatchHalf: {
+    flex: 1,
+  },
+  themeSelectedBadge: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    width: 16,
+    height: 16,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeSwatchLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,

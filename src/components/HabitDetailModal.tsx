@@ -457,7 +457,7 @@ export function HabitDetailModal({
                             backgroundColor: completed
                               ? habit.color
                               : cell.isFuture
-                                ? '#152015'
+                                ? colors.surfaceInput
                                 : colors.surfaceElevated,
                             borderColor: cell.isToday ? colors.accentGold : colors.pixelBorder,
                             borderWidth: 2,

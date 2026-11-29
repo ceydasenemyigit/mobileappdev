@@ -197,11 +197,13 @@ export default function HabitsScreen() {
             ]}
             accessibilityLabel="Add new habit"
           >
-            <Plus size={20} color="#FFFFFF" strokeWidth={2.6} />
+            <Plus size={20} color={colors.primaryText} strokeWidth={2.6} />
           </Pressable>
         </View>
 
-        <Text style={[styles.subtitle, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+        <Text
+          style={[styles.subtitle, { color: colors.textMutedOnBackground, fontFamily: fontPixel }]}
+        >
           {habits.length > 0
             ? `${completedTodayCount}/${habits.length} COMPLETED TODAY · TAP CARD FOR CALENDAR`
             : 'BUILD STEADY FOREST HABITS DAY BY DAY'}
@@ -410,7 +412,7 @@ export default function HabitsScreen() {
                                     backgroundColor: done
                                       ? habit.color
                                       : day.isFuture
-                                        ? '#152015'
+                                        ? colors.surfaceInput
                                         : colors.surfaceElevated,
                                     borderColor: day.isToday
                                       ? colors.accentGold
@@ -432,7 +434,7 @@ export default function HabitsScreen() {
                                   style={[
                                     styles.dayWeekday,
                                     {
-                                      color: done ? '#E8ECE8' : colors.textSecondary,
+                                      color: done ? colors.surfaceLight : colors.textSecondary,
                                       fontFamily: fontPixel,
                                     },
                                   ]}
@@ -489,8 +491,10 @@ export default function HabitsScreen() {
                 { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
               ]}
             >
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
-              <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+              <Plus size={16} color={colors.primaryText} strokeWidth={2.6} />
+              <Text
+                style={[styles.emptyCtaText, { color: colors.primaryText, fontFamily: fontPixel }]}
+              >
                 Create a Habit
               </Text>
             </Pressable>

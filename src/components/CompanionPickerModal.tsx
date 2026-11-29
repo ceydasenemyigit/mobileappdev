@@ -72,7 +72,7 @@ export function CompanionPickerModal({ visible, onClose }: CompanionPickerModalP
                         { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
                       ]}
                     >
-                      <Check size={10} color="#FFFFFF" strokeWidth={3} />
+                      <Check size={10} color={colors.primaryText} strokeWidth={3} />
                     </View>
                   ) : null}
 

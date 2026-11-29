@@ -248,11 +248,11 @@ export function MediaDetailModal({
                     { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
                   ]}
                 >
-                  <Plus size={13} color="#FFFFFF" strokeWidth={2.6} />
+                  <Plus size={13} color={colors.primaryText} strokeWidth={2.6} />
                   <Text
                     style={[
                       styles.inlineAddBtnText,
-                      { color: '#FFFFFF', fontFamily: fontPixel },
+                      { color: colors.primaryText, fontFamily: fontPixel },
                     ]}
                   >
                     {addingQuote ? 'Close' : 'Add Quote'}
@@ -279,7 +279,7 @@ export function MediaDetailModal({
                   style={[
                     styles.inlineQuoteInput,
                     {
-                      backgroundColor: '#152015',
+                      backgroundColor: colors.surfaceInput,
                       borderColor: colors.pixelBorder,
                       color: colors.textPrimary,
                     },
@@ -294,7 +294,7 @@ export function MediaDetailModal({
                     style={[
                       styles.inlinePageInput,
                       {
-                        backgroundColor: '#152015',
+                        backgroundColor: colors.surfaceInput,
                         borderColor: colors.pixelBorder,
                         color: colors.textPrimary,
                         fontFamily: fontPixel,
@@ -316,7 +316,7 @@ export function MediaDetailModal({
                     <Text
                       style={[
                         styles.inlineAddBtnText,
-                        { color: '#FFFFFF', fontFamily: fontPixel },
+                        { color: colors.primaryText, fontFamily: fontPixel },
                       ]}
                     >
                       {savingQuote ? 'Saving...' : 'Save'}

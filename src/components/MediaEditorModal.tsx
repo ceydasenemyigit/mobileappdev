@@ -541,56 +541,65 @@ export function MediaEditorModal({
                     placeholderTextColor={colors.textMuted}
                     multiline
                     textAlignVertical="top"
-                    style={[
-                      styles.composerQuoteInput,
-                      {
-                        backgroundColor: '#152015',
-                        borderColor: colors.pixelBorder,
-                        color: colors.textPrimary,
-                      },
-                    ]}
-                  />
-
-                  <View style={styles.composerBottomRow}>
-                    <TextInput
-                      value={draftPageNumber}
-                      onChangeText={setDraftPageNumber}
-                      placeholder="Page (e.g. 42)"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="default"
                       style={[
-                        styles.composerPageInput,
+                        styles.composerQuoteInput,
                         {
-                          backgroundColor: '#152015',
+                          backgroundColor: colors.surfaceInput,
                           borderColor: colors.pixelBorder,
                           color: colors.textPrimary,
-                          fontFamily: fontPixel,
                         },
                       ]}
                     />
 
-                    <Pressable
-                      onPress={handleAddBookQuote}
-                      style={({ pressed }) => [
-                        styles.addQuoteBtn,
-                        {
-                          backgroundColor: draftQuoteText.trim()
-                            ? colors.primary
-                            : colors.surfaceElevated,
-                          borderColor: colors.pixelBorder,
-                          opacity: pressed ? 0.85 : 1,
-                        },
-                      ]}
-                    >
-                      <Plus size={14} color="#FFFFFF" strokeWidth={2.6} />
-                      <Text
+                    <View style={styles.composerBottomRow}>
+                      <TextInput
+                        value={draftPageNumber}
+                        onChangeText={setDraftPageNumber}
+                        placeholder="Page (e.g. 42)"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="default"
                         style={[
-                          styles.addQuoteBtnText,
-                          { color: '#FFFFFF', fontFamily: fontPixel },
+                          styles.composerPageInput,
+                          {
+                            backgroundColor: colors.surfaceInput,
+                            borderColor: colors.pixelBorder,
+                            color: colors.textPrimary,
+                            fontFamily: fontPixel,
+                          },
+                        ]}
+                      />
+
+                      <Pressable
+                        onPress={handleAddBookQuote}
+                        style={({ pressed }) => [
+                          styles.addQuoteBtn,
+                          {
+                            backgroundColor: draftQuoteText.trim()
+                              ? colors.primary
+                              : colors.surfaceElevated,
+                            borderColor: colors.pixelBorder,
+                            opacity: pressed ? 0.85 : 1,
+                          },
                         ]}
                       >
-                        Add Quote
-                      </Text>
+                        <Plus
+                          size={14}
+                          color={draftQuoteText.trim() ? colors.primaryText : colors.textSecondary}
+                          strokeWidth={2.6}
+                        />
+                        <Text
+                          style={[
+                            styles.addQuoteBtnText,
+                            {
+                              color: draftQuoteText.trim()
+                                ? colors.primaryText
+                                : colors.textSecondary,
+                              fontFamily: fontPixel,
+                            },
+                          ]}
+                        >
+                          Add Quote
+                        </Text>
                     </Pressable>
                   </View>
                 </View>

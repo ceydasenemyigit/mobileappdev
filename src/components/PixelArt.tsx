@@ -1,6 +1,7 @@
 import React from 'react';
 import Svg, { Rect } from 'react-native-svg';
 
+import { useAppTheme } from '@/theme';
 import type { CompanionAvatar } from '@/types';
 
 export { PixelPartyHat } from '@/components/PixelPartyHat';
@@ -27,11 +28,12 @@ export function PixelCompanion({
 }
 
 function PixelCompanionBadge({ avatar, size }: { avatar: CompanionAvatar; size: number }) {
+  const { colors } = useAppTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 14 14">
       {/* Outer pixel frame */}
-      <Rect x="0" y="0" width="14" height="14" fill="#111611" />
-      <Rect x="1" y="1" width="12" height="12" fill="#E8ECE8" />
+      <Rect x="0" y="0" width="14" height="14" fill={colors.pixelBorder} />
+      <Rect x="1" y="1" width="12" height="12" fill={colors.surfaceLight} />
 
       {avatar === 'cat' ? (
         <>
@@ -399,22 +401,23 @@ export function PixelForestSilhouette({
   width?: number;
   height?: number;
 }) {
+  const { colors } = useAppTheme();
   return (
     <Svg width={width} height={height} viewBox="0 0 70 12">
-      <Rect x="0" y="11" width="70" height="1" fill="#111611" />
-      <Rect x="0" y="10" width="70" height="1" fill="#1E2B1E" />
-      <Rect x="7" y="2" width="2" height="2" fill="#2C3E2B" />
-      <Rect x="5" y="4" width="6" height="2" fill="#2C3E2B" />
-      <Rect x="3" y="6" width="10" height="2" fill="#1E2B1E" />
-      <Rect x="2" y="8" width="12" height="2" fill="#1E2B1E" />
-      <Rect x="18" y="5" width="2" height="2" fill="#2C3E2B" />
-      <Rect x="16" y="7" width="6" height="3" fill="#1E2B1E" />
-      <Rect x="54" y="1" width="2" height="2" fill="#2C3E2B" />
-      <Rect x="52" y="3" width="6" height="2" fill="#2C3E2B" />
-      <Rect x="50" y="5" width="10" height="2" fill="#2C3E2B" />
-      <Rect x="48" y="7" width="14" height="3" fill="#1E2B1E" />
-      <Rect x="63" y="5" width="2" height="2" fill="#2C3E2B" />
-      <Rect x="61" y="7" width="6" height="3" fill="#1E2B1E" />
+      <Rect x="0" y="11" width="70" height="1" fill={colors.pixelBorder} />
+      <Rect x="0" y="10" width="70" height="1" fill={colors.surface} />
+      <Rect x="7" y="2" width="2" height="2" fill={colors.surfaceElevated} />
+      <Rect x="5" y="4" width="6" height="2" fill={colors.surfaceElevated} />
+      <Rect x="3" y="6" width="10" height="2" fill={colors.surface} />
+      <Rect x="2" y="8" width="12" height="2" fill={colors.surface} />
+      <Rect x="18" y="5" width="2" height="2" fill={colors.surfaceElevated} />
+      <Rect x="16" y="7" width="6" height="3" fill={colors.surface} />
+      <Rect x="54" y="1" width="2" height="2" fill={colors.surfaceElevated} />
+      <Rect x="52" y="3" width="6" height="2" fill={colors.surfaceElevated} />
+      <Rect x="50" y="5" width="10" height="2" fill={colors.surfaceElevated} />
+      <Rect x="48" y="7" width="14" height="3" fill={colors.surface} />
+      <Rect x="63" y="5" width="2" height="2" fill={colors.surfaceElevated} />
+      <Rect x="61" y="7" width="6" height="3" fill={colors.surface} />
     </Svg>
   );
 }

@@ -164,7 +164,7 @@ function PinPromptModal({
               <Text
                 style={[
                   styles.promptTertiaryBtnText,
-                  { color: colors.surfaceLight, fontFamily: fontPixel },
+                  { color: colors.textOnBackground, fontFamily: fontPixel },
                 ]}
               >
                 No, Thanks
@@ -357,10 +357,10 @@ export function LockScreen({
             )}
           </View>
 
-          <Text style={[styles.heading, { color: colors.textPrimary, fontFamily: fontPixel }]}>
+          <Text style={[styles.heading, { color: colors.textOnBackground, fontFamily: fontPixel }]}>
             {heading}
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
+          <Text style={[styles.subtitle, { color: colors.textMutedOnBackground }]}>{subtitle}</Text>
         </View>
 
         {/* Pixel Square PIN Indicators */}
@@ -385,7 +385,12 @@ export function LockScreen({
 
           <View style={styles.errorSlot}>
             {errorMessage ? (
-              <Text style={[styles.errorText, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              <Text
+                style={[
+                  styles.errorText,
+                  { color: colors.textOnBackground, fontFamily: fontPixel },
+                ]}
+              >
                 {errorMessage}
               </Text>
             ) : null}
@@ -485,7 +490,9 @@ export function LockScreen({
               hitSlop={12}
               style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}
             >
-              <Text style={[styles.skipText, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
+              <Text
+                style={[styles.skipText, { color: colors.textOnBackground, fontFamily: fontPixel }]}
+              >
                 Cancel
               </Text>
             </Pressable>
@@ -495,7 +502,9 @@ export function LockScreen({
               hitSlop={12}
               style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}
             >
-              <Text style={[styles.skipText, { color: colors.accent, fontFamily: fontPixel }]}>
+              <Text
+                style={[styles.skipText, { color: colors.textOnBackground, fontFamily: fontPixel }]}
+              >
                 Use {biometricLabel}
               </Text>
             </Pressable>

@@ -82,7 +82,7 @@ function getMonthDayKey(month: number, day: number): string {
 }
 
 export default function HomeScreen() {
-  const { colors, fontPixel } = useAppTheme();
+  const { colors, fontPixel, themeId } = useAppTheme();
   const { avatar } = useCompanion();
   const { suppressNextLock } = useAppLock();
   const today = useMemo(() => getTodayDateString(), []);
@@ -489,13 +489,19 @@ export default function HomeScreen() {
 
               <View style={styles.headerTextWrap}>
                 <Text
-                  style={[styles.brandKicker, { color: colors.accent, fontFamily: fontPixel }]}
+                  style={[
+                    styles.brandKicker,
+                    { color: colors.textMutedOnBackground, fontFamily: fontPixel },
+                  ]}
                 >
                   DAILYDIARY
                 </Text>
                 <Text
                   numberOfLines={1}
-                  style={[styles.dateTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}
+                  style={[
+                    styles.dateTitle,
+                    { color: colors.textOnBackground, fontFamily: fontPixel },
+                  ]}
                 >
                   {formatDisplayDate(selectedDate)}
                 </Text>
@@ -571,7 +577,7 @@ export default function HomeScreen() {
               ]}
             >
               <Calendar
-                key="forest-pixel-calendar-v3"
+                key={`pixel-calendar-${themeId}`}
                 style={styles.calendarView}
                 current={selectedDate}
                 firstDay={1}
@@ -616,9 +622,9 @@ export default function HomeScreen() {
                             {
                               fontFamily: fontPixel,
                               color: isSelected
-                                ? '#FFFFFF'
+                                ? colors.primaryText
                                 : isDisabled
-                                  ? '#4E634D'
+                                  ? colors.textDisabled
                                   : isTodayCell
                                     ? colors.accentGold
                                     : colors.textPrimary,
@@ -784,7 +790,7 @@ export default function HomeScreen() {
                   {weeklyAdding ? (
                     <X size={15} color={colors.textPrimary} strokeWidth={2.6} />
                   ) : (
-                    <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                    <Plus size={16} color={colors.primaryText} strokeWidth={2.8} />
                   )}
                 </Pressable>
               </View>
@@ -805,7 +811,7 @@ export default function HomeScreen() {
                       style={[
                         styles.inlineInput,
                         {
-                          backgroundColor: '#152015',
+                          backgroundColor: colors.surfaceInput,
                           borderColor: colors.pixelBorder,
                           color: colors.textPrimary,
                         },
@@ -827,7 +833,12 @@ export default function HomeScreen() {
                       <Text
                         style={[
                           styles.inlineSubmitText,
-                          { color: '#FFFFFF', fontFamily: fontPixel },
+                          {
+                            color: newWeeklyNoteText.trim()
+                              ? colors.primaryText
+                              : colors.textSecondary,
+                            fontFamily: fontPixel,
+                          },
                         ]}
                       >
                         Add
@@ -861,7 +872,7 @@ export default function HomeScreen() {
                                 style={[
                                   styles.editInlineInput,
                                   {
-                                    backgroundColor: '#152015',
+                                    backgroundColor: colors.surfaceInput,
                                     borderColor: colors.pixelBorder,
                                     color: colors.textPrimary,
                                   },
@@ -877,7 +888,7 @@ export default function HomeScreen() {
                                   },
                                 ]}
                               >
-                                <Check size={14} color="#FFFFFF" strokeWidth={2.8} />
+                                <Check size={14} color={colors.primaryText} strokeWidth={2.8} />
                               </Pressable>
                               <Pressable
                                 onPress={() => setEditingWeeklyId(null)}
@@ -910,7 +921,7 @@ export default function HomeScreen() {
                                   ]}
                                 >
                                   {note.is_done ? (
-                                    <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                                    <Check size={13} color={colors.primaryText} strokeWidth={3} />
                                   ) : null}
                                 </View>
                                 <Text
@@ -1048,7 +1059,7 @@ export default function HomeScreen() {
                   {tasksAdding ? (
                     <X size={15} color={colors.textPrimary} strokeWidth={2.6} />
                   ) : (
-                    <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                    <Plus size={16} color={colors.primaryText} strokeWidth={2.8} />
                   )}
                 </Pressable>
               </View>
@@ -1069,7 +1080,7 @@ export default function HomeScreen() {
                       style={[
                         styles.inlineInput,
                         {
-                          backgroundColor: '#152015',
+                          backgroundColor: colors.surfaceInput,
                           borderColor: colors.pixelBorder,
                           color: colors.textPrimary,
                         },
@@ -1091,7 +1102,10 @@ export default function HomeScreen() {
                       <Text
                         style={[
                           styles.inlineSubmitText,
-                          { color: '#FFFFFF', fontFamily: fontPixel },
+                          {
+                            color: newTodoText.trim() ? colors.primaryText : colors.textSecondary,
+                            fontFamily: fontPixel,
+                          },
                         ]}
                       >
                         Add
@@ -1129,7 +1143,7 @@ export default function HomeScreen() {
                             ]}
                           >
                             {item.is_completed ? (
-                              <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                              <Check size={13} color={colors.primaryText} strokeWidth={3} />
                             ) : null}
                           </View>
                           <Text
@@ -1174,11 +1188,19 @@ export default function HomeScreen() {
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeaderRow}>
               <Text
-                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.textOnBackground, fontFamily: fontPixel },
+                ]}
               >
                 QUICK HABITS
               </Text>
-              <Text style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}>
+              <Text
+                style={[
+                  styles.sectionMeta,
+                  { color: colors.textMutedOnBackground, fontFamily: fontPixel },
+                ]}
+              >
                 {habits.length > 0
                   ? `${completedHabitIds.size}/${habits.length} DONE`
                   : 'DAILY QUESTS'}
@@ -1226,7 +1248,7 @@ export default function HomeScreen() {
                         style={[
                           styles.habitChipText,
                           {
-                            color: done ? '#FFFFFF' : colors.textPrimary,
+                            color: done ? colors.primaryText : colors.textPrimary,
                             fontFamily: fontPixel,
                           },
                         ]}

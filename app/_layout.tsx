@@ -7,12 +7,42 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLockProvider } from '@/components/LockScreen';
 import { CompanionProvider } from '@/context/CompanionContext';
 import { initDatabase } from '@/db/database';
-import { useAppTheme } from '@/theme';
+import { ThemeContextProvider, useAppTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+function RootNavigatorShell() {
+  const { colors, statusBarStyle } = useAppTheme();
+
+  const navigationTheme = {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.textPrimary,
+      border: colors.pixelBorder,
+      primary: colors.accent,
+    },
+  };
+
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={statusBarStyle} />
+      <CompanionProvider>
+        <AppLockProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="birthdays" />
+            <Stack.Screen name="quotes" />
+          </Stack>
+        </AppLockProvider>
+      </CompanionProvider>
+    </ThemeProvider>
+  );
+}
+
 export default function RootLayout() {
-  const { colors } = useAppTheme();
   const [dbReady, setDbReady] = useState(false);
 
   useEffect(() => {
@@ -33,36 +63,15 @@ export default function RootLayout() {
     };
   }, []);
 
-  const navigationTheme = {
-    ...DarkTheme,
-    colors: {
-      ...DarkTheme.colors,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.textPrimary,
-      border: colors.pixelBorder,
-      primary: colors.accent,
-    },
-  };
-
   if (!dbReady) {
     return null;
   }
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={navigationTheme}>
-        <StatusBar style="light" />
-        <CompanionProvider>
-          <AppLockProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="birthdays" />
-              <Stack.Screen name="quotes" />
-            </Stack>
-          </AppLockProvider>
-        </CompanionProvider>
-      </ThemeProvider>
+      <ThemeContextProvider>
+        <RootNavigatorShell />
+      </ThemeContextProvider>
     </SafeAreaProvider>
   );
 }

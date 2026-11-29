@@ -26,6 +26,7 @@ import type {
   MediaType,
   MoodRating,
   PlaceItem,
+  ThemeId,
   TodoItem,
   TopHabitStreakSummary,
   UpdateAchievementInput,
@@ -604,6 +605,37 @@ export async function setCompanionAvatar(avatar: CompanionAvatar): Promise<void>
     `INSERT INTO app_settings (key, value) VALUES ('companion_avatar', ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     [avatar]
+  );
+}
+
+const VALID_THEMES: ReadonlySet<string> = new Set([
+  'forest',
+  'brown',
+  'purple',
+  'orange',
+  'pink',
+  'gray',
+  'blue-gray',
+  'butter',
+]);
+
+export async function getAppThemeId(): Promise<ThemeId> {
+  const db = await getReadyDb();
+  const row = await db.getFirstAsync<{ value: string }>(
+    `SELECT value FROM app_settings WHERE key = 'app_theme'`
+  );
+  if (row && VALID_THEMES.has(row.value)) {
+    return row.value as ThemeId;
+  }
+  return 'forest';
+}
+
+export async function setAppThemeId(themeId: ThemeId): Promise<void> {
+  const db = await getReadyDb();
+  await db.runAsync(
+    `INSERT INTO app_settings (key, value) VALUES ('app_theme', ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [themeId]
   );
 }
 

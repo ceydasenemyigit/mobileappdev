@@ -256,11 +256,13 @@ export default function LogbookScreen() {
             ]}
             accessibilityLabel="Add logbook entry"
           >
-            <Plus size={20} color="#FFFFFF" strokeWidth={2.6} />
+            <Plus size={20} color={colors.primaryText} strokeWidth={2.6} />
           </Pressable>
         </View>
 
-        <Text style={[styles.subtitle, { color: colors.textSecondary, fontFamily: fontPixel }]}>
+        <Text
+          style={[styles.subtitle, { color: colors.textMutedOnBackground, fontFamily: fontPixel }]}
+        >
           {booksCount} BOOKS · {screenCount} SCREEN · {placesCount} PLACES
         </Text>
 
@@ -386,7 +388,7 @@ export default function LogbookScreen() {
                   style={[
                     styles.yearChipText,
                     {
-                      color: active ? '#FFFFFF' : colors.textSecondary,
+                      color: active ? colors.primaryText : colors.textSecondary,
                       fontFamily: fontPixel,
                     },
                   ]}
@@ -448,7 +450,7 @@ export default function LogbookScreen() {
                         { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
                       ]}
                     >
-                      <MapPin size={12} color="#FFFFFF" strokeWidth={2.4} />
+                      <MapPin size={12} color={colors.primaryText} strokeWidth={2.4} />
                     </View>
                   </View>
 
@@ -517,8 +519,10 @@ export default function LogbookScreen() {
                   { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
                 ]}
               >
-                <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
-                <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+                <Plus size={16} color={colors.primaryText} strokeWidth={2.6} />
+                <Text
+                  style={[styles.emptyCtaText, { color: colors.primaryText, fontFamily: fontPixel }]}
+                >
                   Log a Place
                 </Text>
               </Pressable>
@@ -567,9 +571,9 @@ export default function LogbookScreen() {
                         accessibilityLabel={isSeries ? 'Series' : 'Movie'}
                       >
                         {isSeries ? (
-                          <Tv size={13} color="#111611" strokeWidth={2.4} />
+                          <Tv size={13} color={colors.textOnLight} strokeWidth={2.4} />
                         ) : (
-                          <Clapperboard size={13} color="#FFFFFF" strokeWidth={2.4} />
+                          <Clapperboard size={13} color={colors.primaryText} strokeWidth={2.4} />
                         )}
                       </View>
                     ) : null}
@@ -669,8 +673,10 @@ export default function LogbookScreen() {
                 { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
               ]}
             >
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
-              <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+              <Plus size={16} color={colors.primaryText} strokeWidth={2.6} />
+              <Text
+                style={[styles.emptyCtaText, { color: colors.primaryText, fontFamily: fontPixel }]}
+              >
                 {segment === 'book' ? 'Log a Book' : 'Log a Movie'}
               </Text>
             </Pressable>

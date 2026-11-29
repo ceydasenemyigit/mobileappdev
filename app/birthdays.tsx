@@ -119,7 +119,7 @@ export default function BirthdaysScreen() {
           ]}
           accessibilityLabel="Add birthday"
         >
-          <Plus size={18} color="#FFFFFF" strokeWidth={2.6} />
+          <Plus size={18} color={colors.primaryText} strokeWidth={2.6} />
         </Pressable>
       </View>
 
@@ -155,8 +155,10 @@ export default function BirthdaysScreen() {
               },
             ]}
           >
-            <Plus size={14} color="#FFFFFF" strokeWidth={2.8} />
-            <Text style={[styles.addBannerBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+            <Plus size={14} color={colors.primaryText} strokeWidth={2.8} />
+            <Text
+              style={[styles.addBannerBtnText, { color: colors.primaryText, fontFamily: fontPixel }]}
+            >
               Add Birthday
             </Text>
           </Pressable>
@@ -200,7 +202,11 @@ export default function BirthdaysScreen() {
                         style={[
                           styles.dateBadgeText,
                           {
-                            color: isUpcomingSoon ? colors.textOnLight : '#FFFFFF',
+                            color: isUpcomingSoon
+                              ? colors.textOnLight
+                              : isToday
+                                ? colors.primaryText
+                                : colors.textPrimary,
                             fontFamily: fontPixel,
                           },
                         ]}
@@ -325,8 +331,10 @@ export default function BirthdaysScreen() {
                 { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
               ]}
             >
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
-              <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+              <Plus size={16} color={colors.primaryText} strokeWidth={2.6} />
+              <Text
+                style={[styles.emptyCtaText, { color: colors.primaryText, fontFamily: fontPixel }]}
+              >
                 Add First Birthday
               </Text>
             </Pressable>

@@ -22,6 +22,19 @@ export const MOOD_OPTIONS: ReadonlyArray<{
 ] as const;
 
 /**
+ * Selectable soft retro color themes.
+ */
+export type ThemeId =
+  | 'forest'
+  | 'brown'
+  | 'purple'
+  | 'orange'
+  | 'pink'
+  | 'gray'
+  | 'blue-gray'
+  | 'butter';
+
+/**
  * Selectable pixel-art woodland companions.
  */
 export type CompanionAvatar = 'cat' | 'rabbit' | 'frog' | 'dog' | 'lion' | 'dinosaur';

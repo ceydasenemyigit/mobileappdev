@@ -57,6 +57,7 @@ export default function RootLayout() {
           <AppLockProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="birthdays" />
             </Stack>
           </AppLockProvider>
         </CompanionProvider>

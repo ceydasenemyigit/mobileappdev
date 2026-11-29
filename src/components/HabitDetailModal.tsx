@@ -53,7 +53,7 @@ const FULL_MONTH_NAMES = [
   'December',
 ] as const;
 
-const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
 interface CalendarDayCell {
   key: string;
@@ -64,7 +64,8 @@ interface CalendarDayCell {
 }
 
 function buildMonthGrid(year: number, monthIndex: number, today: DateString): CalendarDayCell[] {
-  const firstDayOfWeek = new Date(year, monthIndex, 1).getDay();
+  // Convert JS Sunday=0..Saturday=6 into Monday=0..Sunday=6
+  const firstDayOfWeek = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const cells: CalendarDayCell[] = [];
 

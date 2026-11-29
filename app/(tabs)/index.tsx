@@ -516,6 +516,7 @@ export default function HomeScreen() {
               <Calendar
                 key="forest-pixel-calendar-v2"
                 current={selectedDate}
+                firstDay={1}
                 onMonthChange={handleMonthChange}
                 theme={calendarTheme}
                 enableSwipeMonths

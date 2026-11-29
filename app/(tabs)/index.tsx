@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronUp,
   ImagePlus,
+  Pencil,
   Plus,
   Trash2,
   X,
@@ -74,9 +75,14 @@ export default function HomeScreen() {
 
   const [monthSummaries, setMonthSummaries] = useState<Record<DateString, CalendarDaySummary>>({});
 
-  // Weekly Notes state (keyed by ISO week of selectedDate)
+  // Weekly Notes state (keyed by ISO week of selectedDate, collapsed by default)
   const currentWeekKey = useMemo(() => getIsoWeekKey(selectedDate), [selectedDate]);
+  const currentWeekNumber = useMemo(
+    () => Number(currentWeekKey.split('-W')[1] ?? 1),
+    [currentWeekKey]
+  );
   const currentWeekRange = useMemo(() => getIsoWeekRangeLabel(selectedDate), [selectedDate]);
+  const [weeklyNoteExpanded, setWeeklyNoteExpanded] = useState(false);
   const [weeklyNoteText, setWeeklyNoteText] = useState('');
   const [savedWeeklyNoteText, setSavedWeeklyNoteText] = useState('');
   const [savingWeeklyNote, setSavingWeeklyNote] = useState(false);
@@ -159,6 +165,7 @@ export default function HomeScreen() {
       const saved = await upsertWeeklyNote(currentWeekKey, weeklyNoteText);
       setWeeklyNoteText(saved.content);
       setSavedWeeklyNoteText(saved.content);
+      setWeeklyNoteExpanded(false);
     } catch (error) {
       console.error('Failed to save weekly note:', error);
       Alert.alert('Save Error', 'Could not save your weekly note.');
@@ -463,108 +470,151 @@ export default function HomeScreen() {
             </View>
           ) : null}
 
-          {/* NEW: Weekly Notes Card Directly Below Calendar (ISO Week Keyed) */}
+          {/* Compact, Expandable Weekly Notes Bar Directly Below Calendar */}
           <View
             style={[
-              styles.pixelPanel,
+              styles.weeklyCompactCard,
               { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <View style={styles.weeklyHeaderRow}>
-              <View style={styles.weeklyTitleCluster}>
-                <PixelLeaf size={18} />
-                <Text
-                  style={[
-                    styles.panelTitle,
-                    { color: colors.textPrimary, fontFamily: fontPixel },
-                  ]}
-                >
-                  WEEKLY NOTES
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.weekBadge,
-                  { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.weekBadgeText,
-                    { color: colors.textOnLight, fontFamily: fontPixel },
-                  ]}
-                >
-                  {currentWeekKey}
-                </Text>
-              </View>
-            </View>
-
-            <Text
-              style={[
-                styles.weekRangeSubtitle,
-                { color: colors.textSecondary, fontFamily: fontPixel },
-              ]}
+            <Pressable
+              onPress={() => setWeeklyNoteExpanded((prev) => !prev)}
+              style={styles.weeklyCompactHeader}
+              accessibilityLabel={`Toggle Weekly Notes for Week ${currentWeekNumber}`}
             >
-              {currentWeekRange} · Shared across this week
-            </Text>
-
-            <TextInput
-              value={weeklyNoteText}
-              onChangeText={setWeeklyNoteText}
-              placeholder="Write weekly goals, intentions, or reminders..."
-              placeholderTextColor={colors.textMuted}
-              multiline
-              textAlignVertical="top"
-              style={[
-                styles.weeklyInput,
-                {
-                  backgroundColor: '#152015',
-                  borderColor: colors.pixelBorder,
-                  color: colors.textPrimary,
-                },
-              ]}
-            />
-
-            <View style={styles.weeklyFooterRow}>
-              <Text
-                style={[
-                  styles.syncStatusText,
-                  {
-                    color: weeklyNoteDirty ? colors.accentGold : colors.accent,
-                    fontFamily: fontPixel,
-                  },
-                ]}
-              >
-                {weeklyNoteDirty
-                  ? 'Unsaved edits'
-                  : savedWeeklyNoteText.length > 0
-                    ? 'Saved ✓'
-                    : 'Empty week'}
-              </Text>
+              <View style={styles.weeklyTitleCluster}>
+                <PixelLeaf size={16} />
+                <View style={styles.weeklyTitleTextWrap}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.panelTitle,
+                      { color: colors.textPrimary, fontFamily: fontPixel },
+                    ]}
+                  >
+                    Weekly Notes (Week {currentWeekNumber})
+                  </Text>
+                  <Text
+                    style={[
+                      styles.weekRangeCompact,
+                      { color: colors.textMuted, fontFamily: fontPixel },
+                    ]}
+                  >
+                    {currentWeekKey} · {currentWeekRange}
+                  </Text>
+                </View>
+              </View>
 
               <Pressable
-                onPress={handleSaveWeeklyNote}
-                disabled={savingWeeklyNote}
-                style={({ pressed }) => [
-                  styles.retroSmallBtn,
+                onPress={() => setWeeklyNoteExpanded((prev) => !prev)}
+                hitSlop={8}
+                style={[
+                  styles.weeklyActionBtn,
                   {
-                    backgroundColor: weeklyNoteDirty ? colors.primary : colors.primaryDark,
+                    backgroundColor: weeklyNoteExpanded
+                      ? colors.surfaceElevated
+                      : savedWeeklyNoteText
+                        ? colors.surfaceLight
+                        : colors.primary,
                     borderColor: colors.pixelBorder,
-                    opacity: savingWeeklyNote || pressed ? 0.82 : 1,
                   },
                 ]}
+                accessibilityLabel={
+                  weeklyNoteExpanded
+                    ? 'Collapse weekly notes'
+                    : savedWeeklyNoteText
+                      ? 'Edit weekly note'
+                      : 'Add weekly note'
+                }
+              >
+                {weeklyNoteExpanded ? (
+                  <X size={15} color={colors.textPrimary} strokeWidth={2.5} />
+                ) : savedWeeklyNoteText ? (
+                  <Pencil size={13} color={colors.textOnLight} strokeWidth={2.4} />
+                ) : (
+                  <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                )}
+              </Pressable>
+            </Pressable>
+
+            {/* Compact 1–2 line preview when collapsed and note exists */}
+            {!weeklyNoteExpanded && savedWeeklyNoteText.length > 0 ? (
+              <Pressable
+                onPress={() => setWeeklyNoteExpanded(true)}
+                style={[styles.weeklyPreviewBox, { borderTopColor: colors.surfaceElevated }]}
               >
                 <Text
-                  style={[
-                    styles.retroBtnLabel,
-                    { color: colors.primaryText, fontFamily: fontPixel },
-                  ]}
+                  numberOfLines={2}
+                  style={[styles.weeklyPreviewText, { color: colors.textSecondary }]}
                 >
-                  {savingWeeklyNote ? 'Saving...' : 'Save Note'}
+                  {savedWeeklyNoteText}
                 </Text>
               </Pressable>
-            </View>
+            ) : null}
+
+            {/* Expanded Editor (only shown when user taps + / Edit / preview) */}
+            {weeklyNoteExpanded ? (
+              <View style={[styles.weeklyExpandedBody, { borderTopColor: colors.surfaceElevated }]}>
+                <TextInput
+                  value={weeklyNoteText}
+                  onChangeText={setWeeklyNoteText}
+                  placeholder="Write weekly note..."
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                  textAlignVertical="top"
+                  autoFocus
+                  style={[
+                    styles.weeklyInput,
+                    {
+                      backgroundColor: '#152015',
+                      borderColor: colors.pixelBorder,
+                      color: colors.textPrimary,
+                    },
+                  ]}
+                />
+
+                <View style={styles.weeklyFooterRow}>
+                  <Pressable
+                    onPress={() => {
+                      setWeeklyNoteText(savedWeeklyNoteText);
+                      setWeeklyNoteExpanded(false);
+                    }}
+                    hitSlop={8}
+                  >
+                    <Text
+                      style={[
+                        styles.syncStatusText,
+                        { color: colors.textSecondary, fontFamily: fontPixel },
+                      ]}
+                    >
+                      Cancel
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleSaveWeeklyNote}
+                    disabled={savingWeeklyNote}
+                    style={({ pressed }) => [
+                      styles.retroSmallBtn,
+                      {
+                        backgroundColor: weeklyNoteDirty ? colors.primary : colors.primaryDark,
+                        borderColor: colors.pixelBorder,
+                        opacity: savingWeeklyNote || pressed ? 0.82 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.retroBtnLabel,
+                        { color: colors.primaryText, fontFamily: fontPixel },
+                      ]}
+                    >
+                      {savingWeeklyNote ? 'Saving...' : 'Save'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </View>
 
           {/* Quick Habit Check-in Strip */}
@@ -1078,35 +1128,59 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  weeklyHeaderRow: {
+  weeklyCompactCard: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  weeklyCompactHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    gap: 10,
   },
   weeklyTitleCluster: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
+    flex: 1,
+  },
+  weeklyTitleTextWrap: {
+    flex: 1,
   },
   panelTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 1.1,
+    letterSpacing: 0.6,
   },
-  weekBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
+  weekRangeCompact: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+  weeklyActionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
     borderWidth: 2,
+    borderBottomWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  weekBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
+  weeklyPreviewBox: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
   },
-  weekRangeSubtitle: {
-    fontSize: 11,
-    marginBottom: 10,
+  weeklyPreviewText: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  weeklyExpandedBody: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
   },
   weeklyInput: {
     borderRadius: 6,
@@ -1114,8 +1188,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    lineHeight: 21,
-    minHeight: 82,
+    lineHeight: 20,
+    minHeight: 78,
     marginBottom: 10,
   },
   weeklyFooterRow: {

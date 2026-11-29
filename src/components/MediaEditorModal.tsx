@@ -14,14 +14,32 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { BookOpen, Film, ImagePlus, Quote, Star, Trash2, Tv, X } from 'lucide-react-native';
+import {
+  BookOpen,
+  Clapperboard,
+  ImagePlus,
+  Plus,
+  Quote,
+  Star,
+  Trash2,
+  Tv,
+  X,
+} from 'lucide-react-native';
 
 import { useAppLock } from '@/components/LockScreen';
 import { getTodayDateString } from '@/db/database';
 import { useAppTheme } from '@/theme';
-import type { CreateMediaItemInput, MediaItem, MediaType } from '@/types';
+import type { CreateMediaItemInput, MediaItem, MediaQuoteInput, MediaType } from '@/types';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function formatPageBadge(page: string): string {
+  const trimmed = page.trim();
+  if (/^p\.?\s*/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `p. ${trimmed}`;
+}
 
 interface MediaEditorModalProps {
   visible: boolean;
@@ -49,7 +67,15 @@ export function MediaEditorModal({
   const [completedDate, setCompletedDate] = useState(getTodayDateString());
   const [rating, setRating] = useState(5);
   const [coverUri, setCoverUri] = useState<string | null>(null);
-  const [favoriteQuote, setFavoriteQuote] = useState('');
+
+  // Multi-quote state for books
+  const [bookQuotes, setBookQuotes] = useState<MediaQuoteInput[]>([]);
+  const [draftQuoteText, setDraftQuoteText] = useState('');
+  const [draftPageNumber, setDraftPageNumber] = useState('');
+
+  // Single favorite line state for movies / series
+  const [screenQuote, setScreenQuote] = useState('');
+
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -62,7 +88,19 @@ export function MediaEditorModal({
         setCompletedDate(existingItem.completed_date);
         setRating(existingItem.rating);
         setCoverUri(existingItem.cover_uri);
-        setFavoriteQuote(existingItem.favorite_quote ?? '');
+        const existingQuotes: MediaQuoteInput[] =
+          existingItem.quotes.length > 0
+            ? existingItem.quotes.map((q) => ({
+                quote_text: q.quote_text,
+                page_number: q.page_number,
+              }))
+            : existingItem.favorite_quote
+              ? [{ quote_text: existingItem.favorite_quote, page_number: null }]
+              : [];
+        setBookQuotes(existingQuotes);
+        setScreenQuote(existingQuotes[0]?.quote_text ?? '');
+        setDraftQuoteText('');
+        setDraftPageNumber('');
         setNotes(existingItem.notes ?? '');
       } else {
         setType(defaultType);
@@ -71,7 +109,10 @@ export function MediaEditorModal({
         setCompletedDate(getTodayDateString());
         setRating(4);
         setCoverUri(null);
-        setFavoriteQuote('');
+        setBookQuotes([]);
+        setScreenQuote('');
+        setDraftQuoteText('');
+        setDraftPageNumber('');
         setNotes('');
       }
     }
@@ -101,6 +142,22 @@ export function MediaEditorModal({
     }
   };
 
+  const handleAddBookQuote = () => {
+    const cleanQuote = draftQuoteText.trim();
+    if (!cleanQuote) {
+      Alert.alert('Quote Required', 'Enter quote text before adding.');
+      return;
+    }
+    const cleanPage = draftPageNumber.trim() || null;
+    setBookQuotes((prev) => [...prev, { quote_text: cleanQuote, page_number: cleanPage }]);
+    setDraftQuoteText('');
+    setDraftPageNumber('');
+  };
+
+  const handleRemoveBookQuote = (index: number) => {
+    setBookQuotes((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const handleSavePress = async () => {
     if (!title.trim()) {
       Alert.alert('Title Required', 'Please enter the title of the book, movie, or series.');
@@ -118,6 +175,19 @@ export function MediaEditorModal({
       return;
     }
 
+    let finalQuotes: MediaQuoteInput[] = [];
+    if (type === 'book') {
+      finalQuotes = [...bookQuotes];
+      if (draftQuoteText.trim()) {
+        finalQuotes.push({
+          quote_text: draftQuoteText.trim(),
+          page_number: draftPageNumber.trim() || null,
+        });
+      }
+    } else if (screenQuote.trim()) {
+      finalQuotes = [{ quote_text: screenQuote.trim(), page_number: null }];
+    }
+
     setSaving(true);
     try {
       await onSave(
@@ -128,7 +198,8 @@ export function MediaEditorModal({
           completed_date: completedDate.trim(),
           rating,
           cover_uri: coverUri,
-          favorite_quote: favoriteQuote.trim() || null,
+          favorite_quote: finalQuotes[0]?.quote_text ?? null,
+          quotes: finalQuotes,
           notes: notes.trim() || null,
         },
         existingItem?.id
@@ -161,7 +232,7 @@ export function MediaEditorModal({
 
   const typeOptions: Array<{ value: MediaType; label: string; Icon: typeof BookOpen }> = [
     { value: 'book', label: 'Book', Icon: BookOpen },
-    { value: 'movie', label: 'Movie', Icon: Film },
+    { value: 'movie', label: 'Movie', Icon: Clapperboard },
     { value: 'series', label: 'Series', Icon: Tv },
   ];
 
@@ -389,36 +460,175 @@ export function MediaEditorModal({
               </Text>
             </View>
 
-            <View style={styles.quoteLabelRow}>
-              <Quote size={13} color={colors.accent} strokeWidth={2.2} />
-              <Text
-                style={[
-                  styles.label,
-                  { color: colors.surfaceLight, fontFamily: fontPixel, marginBottom: 0 },
-                ]}
-              >
-                FAVORITE QUOTE / LINE
-              </Text>
-            </View>
-            <Text style={[styles.quoteSubHint, { color: colors.textSecondary }]}>
-              Saved quotes appear in your Insights Quotes Jar.
-            </Text>
-            <TextInput
-              value={favoriteQuote}
-              onChangeText={setFavoriteQuote}
-              placeholder="Paste a passage or line that stayed with you..."
-              placeholderTextColor={colors.textMuted}
-              multiline
-              textAlignVertical="top"
-              style={[
-                styles.multilineInput,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.pixelBorder,
-                  color: colors.textPrimary,
-                },
-              ]}
-            />
+            {/* Book Multi-Quote Section vs. Movie/Series Single Line */}
+            {type === 'book' ? (
+              <View style={styles.quotesSection}>
+                <View style={styles.quoteLabelRow}>
+                  <Quote size={13} color={colors.accent} strokeWidth={2.2} />
+                  <Text
+                    style={[
+                      styles.label,
+                      { color: colors.surfaceLight, fontFamily: fontPixel, marginBottom: 0 },
+                    ]}
+                  >
+                    BOOK QUOTES ({bookQuotes.length})
+                  </Text>
+                </View>
+                <Text style={[styles.quoteSubHint, { color: colors.textSecondary }]}>
+                  Add multiple passages with optional page numbers. All quotes appear in Insights.
+                </Text>
+
+                {/* Added Quotes List */}
+                {bookQuotes.length > 0 ? (
+                  <View style={styles.addedQuotesList}>
+                    {bookQuotes.map((q, idx) => (
+                      <View
+                        key={`${idx}-${q.quote_text.slice(0, 12)}`}
+                        style={[
+                          styles.addedQuoteItem,
+                          { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                        ]}
+                      >
+                        <View style={styles.addedQuoteTextCol}>
+                          <Text style={[styles.addedQuoteBody, { color: colors.textOnLight }]}>
+                            “{q.quote_text}”
+                          </Text>
+                          {q.page_number ? (
+                            <View
+                              style={[
+                                styles.pagePill,
+                                {
+                                  backgroundColor: colors.surface,
+                                  borderColor: colors.pixelBorder,
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.pagePillText,
+                                  { color: colors.accent, fontFamily: fontPixel },
+                                ]}
+                              >
+                                {formatPageBadge(q.page_number)}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Pressable
+                          onPress={() => handleRemoveBookQuote(idx)}
+                          hitSlop={8}
+                          style={styles.removeQuoteBtn}
+                          accessibilityLabel="Remove quote"
+                        >
+                          <X size={15} color={colors.textOnLight} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
+                {/* Add New Quote Composer */}
+                <View
+                  style={[
+                    styles.quoteComposerBox,
+                    { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                  ]}
+                >
+                  <TextInput
+                    value={draftQuoteText}
+                    onChangeText={setDraftQuoteText}
+                    placeholder="Paste a memorable book passage..."
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    textAlignVertical="top"
+                    style={[
+                      styles.composerQuoteInput,
+                      {
+                        backgroundColor: '#152015',
+                        borderColor: colors.pixelBorder,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                  />
+
+                  <View style={styles.composerBottomRow}>
+                    <TextInput
+                      value={draftPageNumber}
+                      onChangeText={setDraftPageNumber}
+                      placeholder="Page (e.g. 42)"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="default"
+                      style={[
+                        styles.composerPageInput,
+                        {
+                          backgroundColor: '#152015',
+                          borderColor: colors.pixelBorder,
+                          color: colors.textPrimary,
+                          fontFamily: fontPixel,
+                        },
+                      ]}
+                    />
+
+                    <Pressable
+                      onPress={handleAddBookQuote}
+                      style={({ pressed }) => [
+                        styles.addQuoteBtn,
+                        {
+                          backgroundColor: draftQuoteText.trim()
+                            ? colors.primary
+                            : colors.surfaceElevated,
+                          borderColor: colors.pixelBorder,
+                          opacity: pressed ? 0.85 : 1,
+                        },
+                      ]}
+                    >
+                      <Plus size={14} color="#FFFFFF" strokeWidth={2.6} />
+                      <Text
+                        style={[
+                          styles.addQuoteBtnText,
+                          { color: '#FFFFFF', fontFamily: fontPixel },
+                        ]}
+                      >
+                        Add Quote
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <>
+                <View style={styles.quoteLabelRow}>
+                  <Quote size={13} color={colors.accent} strokeWidth={2.2} />
+                  <Text
+                    style={[
+                      styles.label,
+                      { color: colors.surfaceLight, fontFamily: fontPixel, marginBottom: 0 },
+                    ]}
+                  >
+                    FAVORITE LINE / QUOTE
+                  </Text>
+                </View>
+                <Text style={[styles.quoteSubHint, { color: colors.textSecondary }]}>
+                  Saved lines appear in your Insights Quotes Jar.
+                </Text>
+                <TextInput
+                  value={screenQuote}
+                  onChangeText={setScreenQuote}
+                  placeholder="Paste a line that stayed with you..."
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                  textAlignVertical="top"
+                  style={[
+                    styles.multilineInput,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.pixelBorder,
+                      color: colors.textPrimary,
+                    },
+                  ]}
+                />
+              </>
+            )}
 
             <Text style={[styles.label, { color: colors.surfaceLight, fontFamily: fontPixel }]}>
               NOTES (OPTIONAL)
@@ -563,8 +773,71 @@ const styles = StyleSheet.create({
   },
   starsRow: { flexDirection: 'row', gap: 10 },
   ratingValue: { fontSize: 14, fontWeight: '700' },
+  quotesSection: { marginBottom: 18 },
   quoteLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  quoteSubHint: { fontSize: 12, marginBottom: 8 },
+  quoteSubHint: { fontSize: 12, marginBottom: 10 },
+  addedQuotesList: { gap: 8, marginBottom: 10 },
+  addedQuoteItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 11,
+  },
+  addedQuoteTextCol: { flex: 1, gap: 6 },
+  addedQuoteBody: { fontSize: 13, lineHeight: 19, fontStyle: 'italic' },
+  pagePill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1.5,
+  },
+  pagePillText: { fontSize: 10, fontWeight: '700' },
+  removeQuoteBtn: { padding: 2 },
+  quoteComposerBox: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 12,
+    gap: 10,
+  },
+  composerQuoteInput: {
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    lineHeight: 20,
+    minHeight: 74,
+  },
+  composerBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  composerPageInput: {
+    flex: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    fontSize: 12,
+  },
+  addQuoteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  addQuoteBtnText: { fontSize: 12, fontWeight: '700' },
   multilineInput: {
     borderRadius: 6,
     borderWidth: 2,
@@ -572,7 +845,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 15,
     lineHeight: 22,
-    minHeight: 96,
+    minHeight: 90,
     marginBottom: 16,
   },
   notesInput: {
@@ -582,7 +855,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 14,
     lineHeight: 21,
-    minHeight: 78,
+    minHeight: 74,
     marginBottom: 20,
   },
   saveBtn: {

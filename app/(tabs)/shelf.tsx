@@ -8,15 +8,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { BookOpen, Film, Plus, Quote, Star } from 'lucide-react-native';
+import { BookOpen, Clapperboard, Film, Plus, Quote, Star, Tv } from 'lucide-react-native';
 
 import { MediaCover } from '@/components/MediaCover';
 import { MediaDetailModal } from '@/components/MediaDetailModal';
 import { MediaEditorModal } from '@/components/MediaEditorModal';
 import { PixelCat } from '@/components/PixelArt';
 import {
+  addMediaQuote,
   createMediaItem,
   deleteMediaItem,
+  deleteMediaQuote,
   getMediaItems,
   updateMediaItem,
 } from '@/db/database';
@@ -43,7 +45,7 @@ export default function MediaShelfScreen() {
 
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
-  const [detailItem, setDetailItem] = useState<MediaItem | null>(null);
+  const [detailItemId, setDetailItemId] = useState<number | null>(null);
 
   const loadItems = useCallback(async () => {
     const items = await getMediaItems('all');
@@ -54,6 +56,11 @@ export default function MediaShelfScreen() {
     useCallback(() => {
       loadItems();
     }, [loadItems])
+  );
+
+  const detailItem = useMemo(
+    () => allItems.find((item) => item.id === detailItemId) ?? null,
+    [allItems, detailItemId]
   );
 
   const booksCount = useMemo(
@@ -114,7 +121,24 @@ export default function MediaShelfScreen() {
   };
 
   const handleDeleteItem = async (id: number) => {
+    if (detailItemId === id) {
+      setDetailItemId(null);
+    }
     await deleteMediaItem(id);
+    await loadItems();
+  };
+
+  const handleAddInlineQuote = async (
+    mediaId: number,
+    quoteText: string,
+    pageNumber?: string | null
+  ) => {
+    await addMediaQuote(mediaId, quoteText, pageNumber);
+    await loadItems();
+  };
+
+  const handleDeleteInlineQuote = async (quoteId: number, mediaId: number) => {
+    await deleteMediaQuote(quoteId, mediaId);
     await loadItems();
   };
 
@@ -272,79 +296,127 @@ export default function MediaShelfScreen() {
         {/* 2-Column Retro Grid */}
         {filteredItems.length > 0 ? (
           <View style={styles.grid}>
-            {filteredItems.map((item) => (
-              <Pressable
-                key={item.id}
-                onPress={() => setDetailItem(item)}
-                style={({ pressed }) => [
-                  styles.mediaCard,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.pixelBorder,
-                    opacity: pressed ? 0.9 : 1,
-                  },
-                ]}
-              >
-                <View style={[styles.coverFrame, { borderColor: colors.pixelBorder }]}>
-                  <MediaCover
-                    coverUri={item.cover_uri}
-                    title={item.title}
-                    creator={item.creator}
-                    type={item.type}
-                    height={164}
-                  />
-                  {item.favorite_quote ? (
-                    <View
-                      style={[
-                        styles.quoteBadge,
-                        { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
-                      ]}
-                    >
-                      <Quote size={11} color={colors.textOnLight} strokeWidth={2.4} />
-                    </View>
-                  ) : null}
-                </View>
+            {filteredItems.map((item) => {
+              const isMovie = item.type === 'movie';
+              const isSeries = item.type === 'series';
+              const quoteCount = item.quotes.length;
 
-                <View style={styles.cardMeta}>
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      styles.cardTitle,
-                      { color: colors.textPrimary, fontFamily: fontPixel },
-                    ]}
-                  >
-                    {item.title}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.cardCreator, { color: colors.textSecondary }]}
-                  >
-                    {item.creator}
-                  </Text>
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setDetailItemId(item.id)}
+                  style={({ pressed }) => [
+                    styles.mediaCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.pixelBorder,
+                      opacity: pressed ? 0.9 : 1,
+                    },
+                  ]}
+                >
+                  <View style={[styles.coverFrame, { borderColor: colors.pixelBorder }]}>
+                    <MediaCover
+                      coverUri={item.cover_uri}
+                      title={item.title}
+                      creator={item.creator}
+                      type={item.type}
+                      height={164}
+                    />
 
-                  <View style={styles.cardFooterRow}>
-                    <View style={styles.starsCluster}>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <Star
-                          key={n}
-                          size={11}
-                          color={n <= item.rating ? colors.accentGold : colors.textMuted}
-                          fill={n <= item.rating ? colors.accentGold : 'transparent'}
-                        />
-                      ))}
-                    </View>
-                    <Text
-                      style={[
-                        styles.cardDate,
-                        { color: colors.textSecondary, fontFamily: fontPixel },
-                      ]}
-                    >
-                      {formatShortMonthYear(item.completed_date)}
-                    </Text>
+                    {/* Distinct Movie vs. Series Pixel Badge */}
+                    {isMovie || isSeries ? (
+                      <View
+                        style={[
+                          styles.mediaTypeBadge,
+                          {
+                            backgroundColor: isSeries ? colors.accentGold : colors.primary,
+                            borderColor: colors.pixelBorder,
+                          },
+                        ]}
+                      >
+                        {isSeries ? (
+                          <Tv size={10} color="#111611" strokeWidth={2.5} />
+                        ) : (
+                          <Clapperboard size={10} color="#FFFFFF" strokeWidth={2.5} />
+                        )}
+                        <Text
+                          style={[
+                            styles.mediaTypeBadgeText,
+                            {
+                              color: isSeries ? '#111611' : '#FFFFFF',
+                              fontFamily: fontPixel,
+                            },
+                          ]}
+                        >
+                          {isSeries ? 'SERIES' : 'MOVIE'}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {/* Quote Count Badge */}
+                    {quoteCount > 0 ? (
+                      <View
+                        style={[
+                          styles.quoteBadge,
+                          { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                        ]}
+                      >
+                        <Quote size={10} color={colors.textOnLight} strokeWidth={2.5} />
+                        {quoteCount > 1 ? (
+                          <Text
+                            style={[
+                              styles.quoteCountText,
+                              { color: colors.textOnLight, fontFamily: fontPixel },
+                            ]}
+                          >
+                            {quoteCount}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
                   </View>
-                </View>
-              </Pressable>
-            ))}
+
+                  <View style={styles.cardMeta}>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        styles.cardTitle,
+                        { color: colors.textPrimary, fontFamily: fontPixel },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.cardCreator, { color: colors.textSecondary }]}
+                    >
+                      {item.creator}
+                    </Text>
+
+                    <View style={styles.cardFooterRow}>
+                      <View style={styles.starsCluster}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            size={11}
+                            color={n <= item.rating ? colors.accentGold : colors.textMuted}
+                            fill={n <= item.rating ? colors.accentGold : 'transparent'}
+                          />
+                        ))}
+                      </View>
+                      <Text
+                        style={[
+                          styles.cardDate,
+                          { color: colors.textSecondary, fontFamily: fontPixel },
+                        ]}
+                      >
+                        {formatShortMonthYear(item.completed_date)}
+                      </Text>
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         ) : (
           <View
@@ -365,7 +437,7 @@ export default function MediaShelfScreen() {
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
               {segment === 'book'
-                ? 'Log finished books with star ratings and favorite quotes for your Quotes Jar.'
+                ? 'Log finished books with star ratings and multiple quotes with page numbers.'
                 : 'Archive movies and series that stayed with you along with memorable lines.'}
             </Text>
 
@@ -387,9 +459,11 @@ export default function MediaShelfScreen() {
 
       <MediaDetailModal
         item={detailItem}
-        onClose={() => setDetailItem(null)}
+        onClose={() => setDetailItemId(null)}
         onEdit={handleOpenEdit}
         onDelete={handleDeleteItem}
+        onAddQuote={handleAddInlineQuote}
+        onDeleteQuote={handleDeleteInlineQuote}
       />
 
       <MediaEditorModal
@@ -477,16 +551,39 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     overflow: 'hidden',
   },
+  mediaTypeBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 1.5,
+  },
+  mediaTypeBadgeText: {
+    fontSize: 8,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
   quoteBadge: {
     position: 'absolute',
     top: 6,
     right: 6,
-    width: 24,
-    height: 24,
-    borderRadius: 4,
-    borderWidth: 2,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 5,
+    height: 22,
+    borderRadius: 4,
+    borderWidth: 1.5,
     justifyContent: 'center',
+  },
+  quoteCountText: {
+    fontSize: 9,
+    fontWeight: '700',
   },
   cardMeta: { gap: 3 },
   cardTitle: { fontSize: 13, fontWeight: '700', lineHeight: 18 },

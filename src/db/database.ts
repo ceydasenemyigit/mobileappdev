@@ -16,6 +16,8 @@ import type {
   HabitWithStats,
   JournalEntry,
   MediaItem,
+  MediaQuote,
+  MediaQuoteInput,
   MediaShelfFilter,
   MediaType,
   MoodRating,
@@ -31,7 +33,7 @@ import type {
 } from '@/types';
 
 const DATABASE_NAME = 'dailydiary.db';
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let initPromise: Promise<void> | null = null;
@@ -95,6 +97,14 @@ interface MediaItemRow {
   rating: number;
   favorite_quote: string | null;
   notes: string | null;
+  created_at: string;
+}
+
+interface MediaQuoteRow {
+  id: number;
+  media_id: number;
+  quote_text: string;
+  page_number: string | null;
   created_at: string;
 }
 
@@ -278,7 +288,17 @@ function mapHabitLog(row: HabitLogRow): HabitLog {
   };
 }
 
-function mapMediaItem(row: MediaItemRow): MediaItem {
+function mapMediaQuote(row: MediaQuoteRow): MediaQuote {
+  return {
+    id: row.id,
+    media_id: row.media_id,
+    quote_text: row.quote_text,
+    page_number: row.page_number,
+    created_at: row.created_at,
+  };
+}
+
+function mapMediaItem(row: MediaItemRow, quotes: MediaQuote[] = []): MediaItem {
   return {
     id: row.id,
     type: row.type as MediaType,
@@ -287,7 +307,8 @@ function mapMediaItem(row: MediaItemRow): MediaItem {
     cover_uri: row.cover_uri,
     completed_date: row.completed_date,
     rating: row.rating,
-    favorite_quote: row.favorite_quote,
+    favorite_quote: row.favorite_quote ?? quotes[0]?.quote_text ?? null,
+    quotes,
     notes: row.notes,
     created_at: row.created_at,
   };
@@ -382,6 +403,15 @@ export function initDatabase(): Promise<void> {
           created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
 
+        CREATE TABLE IF NOT EXISTS media_quotes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          media_id INTEGER NOT NULL,
+          quote_text TEXT NOT NULL,
+          page_number TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          FOREIGN KEY (media_id) REFERENCES media_items (id) ON DELETE CASCADE
+        );
+
         CREATE INDEX IF NOT EXISTS idx_journal_entries_date ON journal_entries (date);
         CREATE INDEX IF NOT EXISTS idx_todos_date ON todos (date);
         CREATE INDEX IF NOT EXISTS idx_achievements_date ON achievements (date);
@@ -389,6 +419,16 @@ export function initDatabase(): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_habit_logs_habit_date ON habit_logs (habit_id, date);
         CREATE INDEX IF NOT EXISTS idx_media_items_completed_date ON media_items (completed_date);
         CREATE INDEX IF NOT EXISTS idx_media_items_type ON media_items (type);
+        CREATE INDEX IF NOT EXISTS idx_media_quotes_media_id ON media_quotes (media_id);
+
+        INSERT INTO media_quotes (media_id, quote_text, page_number)
+        SELECT m.id, TRIM(m.favorite_quote), NULL
+        FROM media_items m
+        WHERE m.favorite_quote IS NOT NULL
+          AND TRIM(m.favorite_quote) != ''
+          AND NOT EXISTS (
+            SELECT 1 FROM media_quotes q WHERE q.media_id = m.id
+          );
 
         PRAGMA user_version = ${SCHEMA_VERSION};
       `);
@@ -871,12 +911,33 @@ export async function getHabitsWithStats(
 }
 
 // ---------------------------------------------------------------------------
-// Media Shelf CRUD & Quotes
+// Media Shelf CRUD & Multi-Quote Support (`media_items` & `media_quotes`)
 // ---------------------------------------------------------------------------
+
+function normalizeQuoteInputs(
+  quotes?: MediaQuoteInput[],
+  fallbackQuote?: string | null
+): MediaQuoteInput[] {
+  if (quotes !== undefined) {
+    return quotes
+      .map((q) => ({
+        quote_text: q.quote_text.trim(),
+        page_number: q.page_number?.trim() ? q.page_number.trim() : null,
+      }))
+      .filter((q) => q.quote_text.length > 0);
+  }
+  const trimmed = fallbackQuote?.trim();
+  if (trimmed) {
+    return [{ quote_text: trimmed, page_number: null }];
+  }
+  return [];
+}
 
 export async function createMediaItem(input: CreateMediaItemInput): Promise<MediaItem> {
   const db = await getReadyDb();
   const clampedRating = Math.min(5, Math.max(1, Math.round(input.rating)));
+  const cleanedQuotes = normalizeQuoteInputs(input.quotes, input.favorite_quote);
+  const primaryQuote = cleanedQuotes[0]?.quote_text ?? null;
 
   const result = await db.runAsync(
     `INSERT INTO media_items (
@@ -889,21 +950,26 @@ export async function createMediaItem(input: CreateMediaItemInput): Promise<Medi
       input.cover_uri ?? null,
       input.completed_date,
       clampedRating,
-      input.favorite_quote?.trim() ? input.favorite_quote.trim() : null,
+      primaryQuote,
       input.notes?.trim() ? input.notes.trim() : null,
     ]
   );
 
-  const created = await db.getFirstAsync<MediaItemRow>(
-    `SELECT * FROM media_items WHERE id = ?`,
-    [result.lastInsertRowId]
-  );
+  const mediaId = result.lastInsertRowId;
 
+  for (const q of cleanedQuotes) {
+    await db.runAsync(
+      `INSERT INTO media_quotes (media_id, quote_text, page_number) VALUES (?, ?, ?)`,
+      [mediaId, q.quote_text, q.page_number ?? null]
+    );
+  }
+
+  const created = await getMediaItemById(mediaId);
   if (!created) {
     throw new Error('Failed to retrieve newly created media item.');
   }
 
-  return mapMediaItem(created);
+  return created;
 }
 
 export async function getMediaItems(filter: MediaShelfFilter = 'all'): Promise<MediaItem[]> {
@@ -916,17 +982,39 @@ export async function getMediaItems(filter: MediaShelfFilter = 'all'): Promise<M
     query = `SELECT * FROM media_items WHERE type IN ('movie', 'series') ORDER BY completed_date DESC, id DESC`;
   }
 
-  const rows = await db.getAllAsync<MediaItemRow>(query);
-  return rows.map(mapMediaItem);
+  const [rows, quoteRows] = await Promise.all([
+    db.getAllAsync<MediaItemRow>(query),
+    db.getAllAsync<MediaQuoteRow>(`SELECT * FROM media_quotes ORDER BY id ASC`),
+  ]);
+
+  const quotesByMedia = new Map<number, MediaQuote[]>();
+  for (const q of quoteRows) {
+    const mapped = mapMediaQuote(q);
+    const list = quotesByMedia.get(q.media_id);
+    if (list) {
+      list.push(mapped);
+    } else {
+      quotesByMedia.set(q.media_id, [mapped]);
+    }
+  }
+
+  return rows.map((row) => mapMediaItem(row, quotesByMedia.get(row.id) ?? []));
 }
 
 export async function getMediaItemById(id: number): Promise<MediaItem | null> {
   const db = await getReadyDb();
-  const row = await db.getFirstAsync<MediaItemRow>(
-    `SELECT * FROM media_items WHERE id = ?`,
-    [id]
-  );
-  return row ? mapMediaItem(row) : null;
+  const [row, quoteRows] = await Promise.all([
+    db.getFirstAsync<MediaItemRow>(`SELECT * FROM media_items WHERE id = ?`, [id]),
+    db.getAllAsync<MediaQuoteRow>(`SELECT * FROM media_quotes WHERE media_id = ? ORDER BY id ASC`, [
+      id,
+    ]),
+  ]);
+
+  if (!row) {
+    return null;
+  }
+
+  return mapMediaItem(row, quoteRows.map(mapMediaQuote));
 }
 
 export async function updateMediaItem(
@@ -950,18 +1038,28 @@ export async function updateMediaItem(
   const nextCompletedDate = input.completed_date ?? existing.completed_date;
   const nextRating =
     input.rating !== undefined ? Math.min(5, Math.max(1, Math.round(input.rating))) : existing.rating;
-  const nextQuote =
-    input.favorite_quote !== undefined
-      ? input.favorite_quote?.trim()
-        ? input.favorite_quote.trim()
-        : null
-      : existing.favorite_quote;
   const nextNotes =
     input.notes !== undefined
       ? input.notes?.trim()
         ? input.notes.trim()
         : null
       : existing.notes;
+
+  const shouldUpdateQuotes = input.quotes !== undefined || input.favorite_quote !== undefined;
+  let nextFavoriteQuote = existing.favorite_quote;
+
+  if (shouldUpdateQuotes) {
+    const cleanedQuotes = normalizeQuoteInputs(input.quotes, input.favorite_quote);
+    nextFavoriteQuote = cleanedQuotes[0]?.quote_text ?? null;
+
+    await db.runAsync(`DELETE FROM media_quotes WHERE media_id = ?`, [id]);
+    for (const q of cleanedQuotes) {
+      await db.runAsync(
+        `INSERT INTO media_quotes (media_id, quote_text, page_number) VALUES (?, ?, ?)`,
+        [id, q.quote_text, q.page_number ?? null]
+      );
+    }
+  }
 
   await db.runAsync(
     `UPDATE media_items
@@ -974,17 +1072,59 @@ export async function updateMediaItem(
       nextCover,
       nextCompletedDate,
       nextRating,
-      nextQuote,
+      nextFavoriteQuote,
       nextNotes,
       id,
     ]
   );
 
-  const updated = await db.getFirstAsync<MediaItemRow>(
-    `SELECT * FROM media_items WHERE id = ?`,
-    [id]
+  return getMediaItemById(id);
+}
+
+export async function addMediaQuote(
+  mediaId: number,
+  quoteText: string,
+  pageNumber?: string | null
+): Promise<MediaQuote> {
+  const db = await getReadyDb();
+  const cleanText = quoteText.trim();
+  const cleanPage = pageNumber?.trim() ? pageNumber.trim() : null;
+
+  const result = await db.runAsync(
+    `INSERT INTO media_quotes (media_id, quote_text, page_number) VALUES (?, ?, ?)`,
+    [mediaId, cleanText, cleanPage]
   );
-  return updated ? mapMediaItem(updated) : null;
+
+  // Sync favorite_quote if previously empty
+  await db.runAsync(
+    `UPDATE media_items SET favorite_quote = ? WHERE id = ? AND (favorite_quote IS NULL OR TRIM(favorite_quote) = '')`,
+    [cleanText, mediaId]
+  );
+
+  const created = await db.getFirstAsync<MediaQuoteRow>(
+    `SELECT * FROM media_quotes WHERE id = ?`,
+    [result.lastInsertRowId]
+  );
+  if (!created) {
+    throw new Error('Failed to retrieve newly created quote.');
+  }
+  return mapMediaQuote(created);
+}
+
+export async function deleteMediaQuote(quoteId: number, mediaId?: number): Promise<void> {
+  const db = await getReadyDb();
+  await db.runAsync(`DELETE FROM media_quotes WHERE id = ?`, [quoteId]);
+
+  if (mediaId !== undefined) {
+    const firstRemaining = await db.getFirstAsync<{ quote_text: string }>(
+      `SELECT quote_text FROM media_quotes WHERE media_id = ? ORDER BY id ASC LIMIT 1`,
+      [mediaId]
+    );
+    await db.runAsync(`UPDATE media_items SET favorite_quote = ? WHERE id = ?`, [
+      firstRemaining?.quote_text ?? null,
+      mediaId,
+    ]);
+  }
 }
 
 export async function deleteMediaItem(id: number): Promise<void> {
@@ -996,21 +1136,26 @@ export async function getSavedQuotes(): Promise<DailyQuote[]> {
   const db = await getReadyDb();
   const rows = await db.getAllAsync<{
     id: number;
-    favorite_quote: string;
+    media_id: number;
+    quote_text: string;
+    page_number: string | null;
     title: string;
     creator: string;
     type: string;
     completed_date: string;
   }>(
-    `SELECT id, favorite_quote, title, creator, type, completed_date
-     FROM media_items
-     WHERE favorite_quote IS NOT NULL AND TRIM(favorite_quote) != ''
-     ORDER BY completed_date DESC, id DESC`
+    `SELECT q.id, q.media_id, q.quote_text, q.page_number, m.title, m.creator, m.type, m.completed_date
+     FROM media_quotes q
+     INNER JOIN media_items m ON m.id = q.media_id
+     WHERE TRIM(q.quote_text) != ''
+     ORDER BY m.completed_date DESC, q.id DESC`
   );
 
   return rows.map((row) => ({
     id: row.id,
-    quote: row.favorite_quote,
+    media_id: row.media_id,
+    quote: row.quote_text,
+    page_number: row.page_number,
     title: row.title,
     creator: row.creator,
     type: row.type as MediaType,
@@ -1169,8 +1314,8 @@ export async function getYearInReviewStats(
     ),
     db.getFirstAsync<{ total: number }>(
       `SELECT COUNT(*) as total
-       FROM media_items
-       WHERE favorite_quote IS NOT NULL AND TRIM(favorite_quote) != ''`
+       FROM media_quotes
+       WHERE TRIM(quote_text) != ''`
     ),
     getHabits(true),
     db.getAllAsync<{ habit_id: number; date: string }>(

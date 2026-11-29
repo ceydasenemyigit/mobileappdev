@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -6,32 +6,75 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Calendar, Pencil, Quote, Star, Trash2, X } from 'lucide-react-native';
+import {
+  BookOpen,
+  Calendar,
+  Clapperboard,
+  Pencil,
+  Plus,
+  Quote,
+  Star,
+  Trash2,
+  Tv,
+  X,
+} from 'lucide-react-native';
 
 import { MediaCover } from '@/components/MediaCover';
 import { formatDisplayDate } from '@/db/database';
 import { useAppTheme } from '@/theme';
 import type { MediaItem } from '@/types';
 
+function formatPageBadge(page: string): string {
+  const trimmed = page.trim();
+  if (/^p\.?\s*/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `p. ${trimmed}`;
+}
+
 interface MediaDetailModalProps {
   item: MediaItem | null;
   onClose: () => void;
   onEdit: (item: MediaItem) => void;
   onDelete: (id: number) => Promise<void>;
+  onAddQuote?: (mediaId: number, quoteText: string, pageNumber?: string | null) => Promise<void>;
+  onDeleteQuote?: (quoteId: number, mediaId: number) => Promise<void>;
 }
 
-export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetailModalProps) {
+export function MediaDetailModal({
+  item,
+  onClose,
+  onEdit,
+  onDelete,
+  onAddQuote,
+  onDeleteQuote,
+}: MediaDetailModalProps) {
   const { colors, fontPixel } = useAppTheme();
+
+  const [addingQuote, setAddingQuote] = useState(false);
+  const [newQuoteText, setNewQuoteText] = useState('');
+  const [newPageNumber, setNewPageNumber] = useState('');
+  const [savingQuote, setSavingQuote] = useState(false);
+
+  useEffect(() => {
+    setAddingQuote(false);
+    setNewQuoteText('');
+    setNewPageNumber('');
+  }, [item?.id]);
 
   if (!item) {
     return null;
   }
 
+  const isBook = item.type === 'book';
   const typeBadge =
     item.type === 'book' ? 'BOOK' : item.type === 'series' ? 'SERIES' : 'MOVIE';
+  const TypeIcon =
+    item.type === 'book' ? BookOpen : item.type === 'series' ? Tv : Clapperboard;
 
   const handleDelete = () => {
     Alert.alert('Remove from Shelf', `Delete "${item.title}" permanently?`, [
@@ -45,6 +88,22 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
         },
       },
     ]);
+  };
+
+  const handleSaveInlineQuote = async () => {
+    if (!newQuoteText.trim() || !onAddQuote) {
+      Alert.alert('Quote Required', 'Enter a quote passage first.');
+      return;
+    }
+    setSavingQuote(true);
+    try {
+      await onAddQuote(item.id, newQuoteText.trim(), newPageNumber.trim() || null);
+      setNewQuoteText('');
+      setNewPageNumber('');
+      setAddingQuote(false);
+    } finally {
+      setSavingQuote(false);
+    }
   };
 
   return (
@@ -75,9 +134,33 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
             <X size={18} color={colors.textPrimary} />
           </Pressable>
 
-          <Text style={[styles.kicker, { color: colors.accent, fontFamily: fontPixel }]}>
-            {typeBadge}
-          </Text>
+          <View
+            style={[
+              styles.typeHeaderPill,
+              {
+                backgroundColor:
+                  item.type === 'series' ? colors.accentGold : colors.primary,
+                borderColor: colors.pixelBorder,
+              },
+            ]}
+          >
+            <TypeIcon
+              size={13}
+              color={item.type === 'series' ? '#111611' : '#FFFFFF'}
+              strokeWidth={2.2}
+            />
+            <Text
+              style={[
+                styles.kicker,
+                {
+                  color: item.type === 'series' ? '#111611' : '#FFFFFF',
+                  fontFamily: fontPixel,
+                },
+              ]}
+            >
+              {typeBadge}
+            </Text>
+          </View>
 
           <Pressable
             onPress={() => {
@@ -96,7 +179,11 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.coverShowcase}>
             <View
               style={[
@@ -109,7 +196,7 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
                 title={item.title}
                 creator={item.creator}
                 type={item.type}
-                height={240}
+                height={230}
               />
             </View>
           </View>
@@ -138,26 +225,170 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
             </View>
           </View>
 
-          {item.favorite_quote ? (
-            <View
-              style={[
-                styles.quoteCard,
-                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
-              ]}
-            >
-              <View style={styles.quoteHeader}>
-                <Quote size={13} color={colors.textOnLight} strokeWidth={2.2} />
+          {/* Book Quotes (multiple with page numbers) / Favorite Lines */}
+          <View style={styles.quotesBlock}>
+            <View style={styles.quotesHeaderRow}>
+              <View style={styles.quotesTitleCluster}>
+                <Quote size={14} color={colors.accentGold} strokeWidth={2.2} />
                 <Text
-                  style={[styles.quoteLabel, { color: colors.textOnLight, fontFamily: fontPixel }]}
+                  style={[
+                    styles.quotesHeading,
+                    { color: colors.surfaceLight, fontFamily: fontPixel },
+                  ]}
                 >
-                  FAVORITE QUOTE
+                  {isBook ? `BOOK QUOTES (${item.quotes.length})` : 'FAVORITE LINE'}
                 </Text>
               </View>
-              <Text style={[styles.quoteBody, { color: colors.textOnLight }]}>
-                “{item.favorite_quote}”
-              </Text>
+
+              {isBook && onAddQuote ? (
+                <Pressable
+                  onPress={() => setAddingQuote((prev) => !prev)}
+                  style={[
+                    styles.inlineAddBtn,
+                    { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+                  ]}
+                >
+                  <Plus size={13} color="#FFFFFF" strokeWidth={2.6} />
+                  <Text
+                    style={[
+                      styles.inlineAddBtnText,
+                      { color: '#FFFFFF', fontFamily: fontPixel },
+                    ]}
+                  >
+                    {addingQuote ? 'Close' : 'Add Quote'}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
-          ) : null}
+
+            {/* Quick Inline Book Quote Composer */}
+            {isBook && addingQuote && onAddQuote ? (
+              <View
+                style={[
+                  styles.inlineComposer,
+                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                ]}
+              >
+                <TextInput
+                  value={newQuoteText}
+                  onChangeText={setNewQuoteText}
+                  placeholder="Write quote text..."
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                  textAlignVertical="top"
+                  style={[
+                    styles.inlineQuoteInput,
+                    {
+                      backgroundColor: '#152015',
+                      borderColor: colors.pixelBorder,
+                      color: colors.textPrimary,
+                    },
+                  ]}
+                />
+                <View style={styles.inlineComposerRow}>
+                  <TextInput
+                    value={newPageNumber}
+                    onChangeText={setNewPageNumber}
+                    placeholder="Page (e.g. 42)"
+                    placeholderTextColor={colors.textMuted}
+                    style={[
+                      styles.inlinePageInput,
+                      {
+                        backgroundColor: '#152015',
+                        borderColor: colors.pixelBorder,
+                        color: colors.textPrimary,
+                        fontFamily: fontPixel,
+                      },
+                    ]}
+                  />
+                  <Pressable
+                    onPress={handleSaveInlineQuote}
+                    disabled={savingQuote}
+                    style={[
+                      styles.inlineSaveBtn,
+                      {
+                        backgroundColor: colors.primary,
+                        borderColor: colors.pixelBorder,
+                        opacity: savingQuote ? 0.65 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.inlineAddBtnText,
+                        { color: '#FFFFFF', fontFamily: fontPixel },
+                      ]}
+                    >
+                      {savingQuote ? 'Saving...' : 'Save'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {item.quotes.length > 0 ? (
+              <View style={styles.quotesList}>
+                {item.quotes.map((q) => (
+                  <View
+                    key={q.id}
+                    style={[
+                      styles.quoteCard,
+                      { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                    ]}
+                  >
+                    <Text style={[styles.quoteBody, { color: colors.textOnLight }]}>
+                      “{q.quote_text}”
+                    </Text>
+
+                    <View style={styles.quoteFooterRow}>
+                      {q.page_number ? (
+                        <View
+                          style={[
+                            styles.pageBadge,
+                            { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pageBadgeText,
+                              { color: colors.accent, fontFamily: fontPixel },
+                            ]}
+                          >
+                            {formatPageBadge(q.page_number)}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View />
+                      )}
+
+                      {onDeleteQuote ? (
+                        <Pressable
+                          onPress={() => onDeleteQuote(q.id, item.id)}
+                          hitSlop={8}
+                          accessibilityLabel="Delete quote"
+                        >
+                          <Trash2 size={14} color={colors.textMutedOnLight} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View
+                style={[
+                  styles.emptyQuotePanel,
+                  { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                ]}
+              >
+                <Text style={[styles.emptyQuoteText, { color: colors.textSecondary }]}>
+                  {isBook
+                    ? 'No passages saved yet. Tap "+ Add Quote" to archive your favorite lines and page numbers.'
+                    : 'No favorite line saved yet.'}
+                </Text>
+              </View>
+            )}
+          </View>
 
           {item.notes ? (
             <View
@@ -166,9 +397,7 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
                 { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
-              <Text
-                style={[styles.notesLabel, { color: colors.accent, fontFamily: fontPixel }]}
-              >
+              <Text style={[styles.notesLabel, { color: colors.accent, fontFamily: fontPixel }]}>
                 NOTES
               </Text>
               <Text style={[styles.notesBody, { color: colors.textPrimary }]}>{item.notes}</Text>
@@ -211,7 +440,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.6 },
+  typeHeaderPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 5,
+    borderWidth: 2,
+  },
+  kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1.4 },
   editBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -223,9 +461,9 @@ const styles = StyleSheet.create({
   },
   editText: { fontSize: 12, fontWeight: '700' },
   content: { padding: 18, paddingBottom: 40 },
-  coverShowcase: { alignItems: 'center', marginBottom: 18 },
+  coverShowcase: { alignItems: 'center', marginBottom: 16 },
   coverFrame: {
-    width: 184,
+    width: 178,
     padding: 8,
     borderRadius: 8,
     borderWidth: 3,
@@ -244,16 +482,84 @@ const styles = StyleSheet.create({
   starsRow: { flexDirection: 'row', gap: 3 },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dateText: { fontSize: 11, fontWeight: '700' },
+  quotesBlock: { marginBottom: 18, gap: 10 },
+  quotesHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  quotesTitleCluster: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  quotesHeading: { fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+  inlineAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+  },
+  inlineAddBtnText: { fontSize: 11, fontWeight: '700' },
+  inlineComposer: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    padding: 12,
+    gap: 10,
+  },
+  inlineQuoteInput: {
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    fontSize: 14,
+    lineHeight: 20,
+    minHeight: 70,
+  },
+  inlineComposerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  inlinePageInput: {
+    flex: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+  },
+  inlineSaveBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+  },
+  quotesList: { gap: 10 },
   quoteCard: {
     borderRadius: 8,
     borderWidth: 3,
     borderBottomWidth: 5,
-    padding: 15,
-    marginBottom: 14,
+    padding: 14,
+    gap: 10,
   },
-  quoteHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  quoteLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.1 },
-  quoteBody: { fontSize: 15, lineHeight: 23, fontStyle: 'italic' },
+  quoteBody: { fontSize: 14, lineHeight: 22, fontStyle: 'italic' },
+  quoteFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  pageBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 1.5,
+  },
+  pageBadgeText: { fontSize: 10, fontWeight: '700' },
+  emptyQuotePanel: {
+    borderRadius: 8,
+    borderWidth: 2,
+    padding: 14,
+  },
+  emptyQuoteText: { fontSize: 13, lineHeight: 19 },
   notesCard: {
     borderRadius: 8,
     borderWidth: 2,

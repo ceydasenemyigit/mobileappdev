@@ -164,6 +164,22 @@ export type MediaType = 'book' | 'movie' | 'series';
 export type MediaShelfFilter = 'all' | 'book' | 'screen';
 
 /**
+ * Individual quote saved for a book, movie, or series (with optional page number for books).
+ */
+export interface MediaQuote {
+  id: number;
+  media_id: number;
+  quote_text: string;
+  page_number: string | null;
+  created_at: string;
+}
+
+export interface MediaQuoteInput {
+  quote_text: string;
+  page_number?: string | null;
+}
+
+/**
  * Completed book, movie, or series archived on the Media Shelf.
  */
 export interface MediaItem {
@@ -175,6 +191,7 @@ export interface MediaItem {
   completed_date: DateString;
   rating: number; // 1 to 5
   favorite_quote: string | null;
+  quotes: MediaQuote[];
   notes: string | null;
   created_at: string;
 }
@@ -187,6 +204,7 @@ export interface CreateMediaItemInput {
   completed_date: DateString;
   rating: number;
   favorite_quote?: string | null;
+  quotes?: MediaQuoteInput[];
   notes?: string | null;
 }
 
@@ -198,15 +216,18 @@ export interface UpdateMediaItemInput {
   completed_date?: DateString;
   rating?: number;
   favorite_quote?: string | null;
+  quotes?: MediaQuoteInput[];
   notes?: string | null;
 }
 
 /**
- * Saved quote surfaced in the Home "Daily Quote" banner and Insights "Quotes Jar".
+ * Saved quote surfaced in the Insights "Quotes Jar".
  */
 export interface DailyQuote {
   id: number;
+  media_id: number;
   quote: string;
+  page_number: string | null;
   title: string;
   creator: string;
   type: MediaType;

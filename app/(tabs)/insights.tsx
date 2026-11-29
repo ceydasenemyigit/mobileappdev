@@ -111,14 +111,21 @@ export default function InsightsScreen() {
       (item) =>
         item.quote.toLowerCase().includes(query) ||
         item.title.toLowerCase().includes(query) ||
-        item.creator.toLowerCase().includes(query)
+        item.creator.toLowerCase().includes(query) ||
+        (item.page_number?.toLowerCase().includes(query) ?? false)
     );
   }, [quoteSearch, quotes]);
 
+  const formatPageBadge = (page: string) => {
+    const trimmed = page.trim();
+    return /^p\.?\s*/i.test(trimmed) ? trimmed : `p. ${trimmed}`;
+  };
+
   const handleShareQuote = async (item: DailyQuote) => {
     try {
+      const pageSuffix = item.page_number ? ` (${formatPageBadge(item.page_number)})` : '';
       await Share.share({
-        message: `“${item.quote}”\n— ${item.title}, ${item.creator}`,
+        message: `“${item.quote}”\n— ${item.title}, ${item.creator}${pageSuffix}`,
       });
     } catch {
       // User dismissed share sheet
@@ -402,12 +409,34 @@ export default function InsightsScreen() {
                           >
                             {item.title}
                           </Text>
-                          <Text
-                            numberOfLines={1}
-                            style={[styles.quoteCreator, { color: colors.textMutedOnLight }]}
-                          >
-                            {item.creator} · {item.type.toUpperCase()}
-                          </Text>
+                          <View style={styles.quoteMetaSubRow}>
+                            <Text
+                              numberOfLines={1}
+                              style={[styles.quoteCreator, { color: colors.textMutedOnLight }]}
+                            >
+                              {item.creator} · {item.type.toUpperCase()}
+                            </Text>
+                            {item.page_number ? (
+                              <View
+                                style={[
+                                  styles.quotePageBadge,
+                                  {
+                                    backgroundColor: colors.surface,
+                                    borderColor: colors.pixelBorder,
+                                  },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.quotePageBadgeText,
+                                    { color: colors.accent, fontFamily: fontPixel },
+                                  ]}
+                                >
+                                  {formatPageBadge(item.page_number)}
+                                </Text>
+                              </View>
+                            ) : null}
+                          </View>
                         </View>
 
                         <Pressable
@@ -782,7 +811,21 @@ const styles = StyleSheet.create({
   },
   quoteAttributionCol: { flex: 1 },
   quoteTitle: { fontSize: 12, fontWeight: '700' },
-  quoteCreator: { fontSize: 11, marginTop: 2 },
+  quoteMetaSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 3,
+    flexWrap: 'wrap',
+  },
+  quoteCreator: { fontSize: 11 },
+  quotePageBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: 1.5,
+  },
+  quotePageBadgeText: { fontSize: 9, fontWeight: '700' },
   shareBtn: {
     flexDirection: 'row',
     alignItems: 'center',

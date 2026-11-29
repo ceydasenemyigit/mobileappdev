@@ -15,31 +15,62 @@ import { router, useFocusEffect } from 'expo-router';
 import {
   BookMarked,
   BookOpenText,
+  Check,
   CheckSquare,
   ChevronRight,
   Fingerprint,
   Flame,
   KeyRound,
   Lock,
+  Pencil,
+  Plus,
   Quote,
   Search,
   Share2,
   ShieldCheck,
   ShieldOff,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react-native';
 
+import { BirthdayEditorModal } from '@/components/BirthdayEditorModal';
 import { useAppLock } from '@/components/LockScreen';
 import { PinSetupModal, type PinModalMode } from '@/components/PinSetupModal';
-import { PixelCat } from '@/components/PixelArt';
+import { PixelCompanion, PixelPartyHat } from '@/components/PixelArt';
+import { useCompanion } from '@/context/CompanionContext';
 import {
+  createBirthday,
+  deleteBirthday,
   getAvailableActivityYears,
+  getBirthdays,
   getSavedQuotes,
   getYearInReviewStats,
+  updateBirthday,
 } from '@/db/database';
 import { useAppTheme } from '@/theme';
-import type { DailyQuote, YearInReviewStats } from '@/types';
+import {
+  COMPANION_AVATARS,
+  type Birthday,
+  type CreateBirthdayInput,
+  type DailyQuote,
+  type YearInReviewStats,
+} from '@/types';
+
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
 
 const EMPTY_STATS = (year: number): YearInReviewStats => ({
   year,
@@ -49,6 +80,7 @@ const EMPTY_STATS = (year: number): YearInReviewStats => ({
   averageMood: null,
   booksRead: 0,
   moviesAndSeriesWatched: 0,
+  placesVisited: 0,
   totalHabitCheckIns: 0,
   topHabitStreak: null,
   quotesCount: 0,
@@ -57,6 +89,7 @@ const EMPTY_STATS = (year: number): YearInReviewStats => ({
 
 export default function InsightsScreen() {
   const { colors, fontPixel } = useAppTheme();
+  const { avatar, selectAvatar } = useCompanion();
   const {
     hasPin,
     biometricsAvailable,
@@ -76,18 +109,25 @@ export default function InsightsScreen() {
   const [quotes, setQuotes] = useState<DailyQuote[]>([]);
   const [quoteSearch, setQuoteSearch] = useState('');
 
+  // Birthdays state
+  const [birthdays, setBirthdays] = useState<Birthday[]>([]);
+  const [birthdayModalVisible, setBirthdayModalVisible] = useState(false);
+  const [editingBirthday, setEditingBirthday] = useState<Birthday | null>(null);
+
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [pinModalMode, setPinModalMode] = useState<PinModalMode>('create');
 
   const loadInsightsData = useCallback(async (targetYear: number) => {
-    const [years, yearStats, savedQuotes] = await Promise.all([
+    const [years, yearStats, savedQuotes, savedBirthdays] = await Promise.all([
       getAvailableActivityYears(),
       getYearInReviewStats(targetYear),
       getSavedQuotes(),
+      getBirthdays(),
     ]);
     setAvailableYears(years);
     setStats(yearStats);
     setQuotes(savedQuotes);
+    setBirthdays(savedBirthdays);
   }, []);
 
   useFocusEffect(
@@ -100,6 +140,32 @@ export default function InsightsScreen() {
   const handleSelectYear = (year: number) => {
     setSelectedYear(year);
     loadInsightsData(year);
+  };
+
+  const handleSaveBirthday = async (input: CreateBirthdayInput, editingId?: number) => {
+    if (editingId !== undefined) {
+      await updateBirthday(editingId, input);
+    } else {
+      await createBirthday(input);
+    }
+    const refreshed = await getBirthdays();
+    setBirthdays(refreshed);
+  };
+
+  const handleDeleteBirthday = async (id: number) => {
+    await deleteBirthday(id);
+    setBirthdays((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  const confirmDeleteBirthday = (b: Birthday) => {
+    Alert.alert('Delete Birthday', `Remove ${b.person_name}'s birthday?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => handleDeleteBirthday(b.id),
+      },
+    ]);
   };
 
   const filteredQuotes = useMemo(() => {
@@ -152,7 +218,7 @@ export default function InsightsScreen() {
     Alert.alert('App Lock Disabled', 'PIN protection has been turned off.');
   };
 
-  const totalMediaCount = stats.booksRead + stats.moviesAndSeriesWatched;
+  const totalLogbookCount = stats.booksRead + stats.moviesAndSeriesWatched + stats.placesVisited;
 
   return (
     <SafeAreaView
@@ -173,7 +239,7 @@ export default function InsightsScreen() {
           ]}
         >
           <View style={styles.bannerLeft}>
-            <PixelCat variant="badge" size={38} />
+            <PixelCompanion avatar={avatar} variant="badge" size={38} />
             <View>
               <Text style={[styles.kicker, { color: colors.textMutedOnLight, fontFamily: fontPixel }]}>
                 ADVENTURE LOG
@@ -287,13 +353,13 @@ export default function InsightsScreen() {
               <BookMarked size={17} color={colors.accentGold} strokeWidth={2.2} />
             </View>
             <Text style={[styles.bentoValue, { color: colors.textPrimary, fontFamily: fontPixel }]}>
-              {totalMediaCount}
+              {totalLogbookCount}
             </Text>
             <Text style={[styles.bentoTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}>
-              Media Shelf
+              Logbook
             </Text>
-            <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
-              {stats.booksRead} books · {stats.moviesAndSeriesWatched} screen
+            <Text numberOfLines={1} style={[styles.bentoMeta, { color: colors.textSecondary }]}>
+              {stats.booksRead}B · {stats.moviesAndSeriesWatched}M · {stats.placesVisited}P
             </Text>
           </View>
 
@@ -342,6 +408,130 @@ export default function InsightsScreen() {
             <Text style={[styles.pulseText, { color: colors.textSecondary, fontFamily: fontPixel }]}>
               {stats.quotesCount} quotes
             </Text>
+          </View>
+        </View>
+
+        {/* NEW: Birthdays Section (Sorted Chronologically Jan 1 -> Dec 31) */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionTitleRow}>
+              <PixelPartyHat size={17} />
+              <Text
+                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                BIRTHDAYS
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => {
+                setEditingBirthday(null);
+                setBirthdayModalVisible(true);
+              }}
+              style={[
+                styles.sectionAddBtn,
+                { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+              ]}
+              accessibilityLabel="Add birthday"
+            >
+              <Plus size={14} color="#FFFFFF" strokeWidth={2.8} />
+              <Text
+                style={[styles.sectionAddText, { color: '#FFFFFF', fontFamily: fontPixel }]}
+              >
+                Add
+              </Text>
+            </Pressable>
+          </View>
+
+          <View
+            style={[
+              styles.panelCard,
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+            ]}
+          >
+            {birthdays.length > 0 ? (
+              birthdays.map((b, idx) => {
+                const monthLabel = SHORT_MONTHS[b.birth_month - 1] ?? 'Jan';
+                const formattedDate = `${monthLabel} ${b.birth_day}${b.birth_year ? ` · ${b.birth_year}` : ''}`;
+                return (
+                  <View
+                    key={b.id}
+                    style={[
+                      styles.birthdayRow,
+                      idx < birthdays.length - 1 && {
+                        borderBottomWidth: 1,
+                        borderBottomColor: colors.surfaceElevated,
+                      },
+                    ]}
+                  >
+                    <View style={styles.birthdayLeft}>
+                      <View
+                        style={[
+                          styles.birthdayDateBadge,
+                          { backgroundColor: colors.accentGold, borderColor: colors.pixelBorder },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.birthdayDateText,
+                            { color: colors.textOnLight, fontFamily: fontPixel },
+                          ]}
+                        >
+                          {monthLabel} {b.birth_day}
+                        </Text>
+                      </View>
+
+                      <View style={styles.birthdayInfo}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.birthdayName,
+                            { color: colors.textPrimary, fontFamily: fontPixel },
+                          ]}
+                        >
+                          {b.person_name}
+                        </Text>
+                        <Text style={[styles.birthdaySub, { color: colors.textSecondary }]}>
+                          {formattedDate} · Recurs yearly
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.birthdayActions}>
+                      <Pressable
+                        onPress={() => {
+                          setEditingBirthday(b);
+                          setBirthdayModalVisible(true);
+                        }}
+                        hitSlop={8}
+                        style={[
+                          styles.miniActionBtn,
+                          { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
+                        ]}
+                      >
+                        <Pencil size={12} color={colors.textSecondary} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => confirmDeleteBirthday(b)}
+                        hitSlop={8}
+                        style={[
+                          styles.miniActionBtn,
+                          { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
+                        ]}
+                      >
+                        <Trash2 size={12} color={colors.danger} />
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <View style={styles.emptyPanelInner}>
+                <Text style={[styles.emptyPanelText, { color: colors.textSecondary }]}>
+                  Add birthdays here to see festive party hats on your calendar every year.
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -476,7 +666,7 @@ export default function InsightsScreen() {
             </>
           ) : (
             <Pressable
-              onPress={() => router.push('/(tabs)/shelf')}
+              onPress={() => router.push('/(tabs)/logbook')}
               style={[
                 styles.emptyQuotesCard,
                 { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
@@ -491,10 +681,73 @@ export default function InsightsScreen() {
                 QUOTES JAR IS EMPTY
               </Text>
               <Text style={[styles.emptyQuotesText, { color: colors.textSecondary }]}>
-                Save a favorite line on your Media Shelf to collect it here.
+                Save passages in your Logbook to collect them here.
               </Text>
             </Pressable>
           )}
+        </View>
+
+        {/* NEW: Companion Avatar Selector (5 Pixel Animals) */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionTitleRow}>
+              <PixelCompanion avatar={avatar} variant="badge" size={20} />
+              <Text
+                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                PIXEL COMPANION
+              </Text>
+            </View>
+            <Text style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}>
+              {avatar.toUpperCase()}
+            </Text>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.avatarStrip}
+          >
+            {COMPANION_AVATARS.map((item) => {
+              const selected = avatar === item.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => selectAvatar(item.id)}
+                  style={[
+                    styles.avatarCard,
+                    {
+                      backgroundColor: selected ? colors.surfaceLight : colors.surface,
+                      borderColor: colors.pixelBorder,
+                    },
+                  ]}
+                >
+                  {selected ? (
+                    <View
+                      style={[
+                        styles.avatarSelectedCheck,
+                        { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+                      ]}
+                    >
+                      <Check size={9} color="#FFFFFF" strokeWidth={3} />
+                    </View>
+                  ) : null}
+                  <PixelCompanion avatar={item.id} variant="sitting" size={48} />
+                  <Text
+                    style={[
+                      styles.avatarCardLabel,
+                      {
+                        color: selected ? colors.textOnLight : colors.textPrimary,
+                        fontFamily: fontPixel,
+                      },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
         {/* Security & App Lock Settings */}
@@ -552,7 +805,9 @@ export default function InsightsScreen() {
                   ]}
                 >
                   <ShieldCheck size={16} color="#FFFFFF" />
-                  <Text style={[styles.retroFullBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+                  <Text
+                    style={[styles.retroFullBtnText, { color: '#FFFFFF', fontFamily: fontPixel }]}
+                  >
                     Enable 4-Digit PIN
                   </Text>
                 </Pressable>
@@ -696,6 +951,14 @@ export default function InsightsScreen() {
         </View>
       </ScrollView>
 
+      <BirthdayEditorModal
+        visible={birthdayModalVisible}
+        existingBirthday={editingBirthday}
+        onClose={() => setBirthdayModalVisible(false)}
+        onSave={handleSaveBirthday}
+        onDelete={handleDeleteBirthday}
+      />
+
       <PinSetupModal
         visible={pinModalVisible}
         mode={pinModalMode}
@@ -784,6 +1047,79 @@ const styles = StyleSheet.create({
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionTitle: { fontSize: 14, fontWeight: '700', letterSpacing: 1.1 },
   sectionMeta: { fontSize: 11, fontWeight: '700' },
+  sectionAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+  },
+  sectionAddText: { fontSize: 11, fontWeight: '700' },
+  panelCard: {
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    overflow: 'hidden',
+  },
+  birthdayRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    gap: 10,
+  },
+  birthdayLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  birthdayDateBadge: {
+    minWidth: 64,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 5,
+    borderWidth: 2,
+    alignItems: 'center',
+  },
+  birthdayDateText: { fontSize: 11, fontWeight: '700' },
+  birthdayInfo: { flex: 1 },
+  birthdayName: { fontSize: 14, fontWeight: '700' },
+  birthdaySub: { fontSize: 11, marginTop: 2 },
+  birthdayActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  miniActionBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 5,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyPanelInner: { padding: 16, alignItems: 'center' },
+  emptyPanelText: { fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  avatarStrip: { gap: 10, paddingRight: 8 },
+  avatarCard: {
+    width: 92,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    gap: 6,
+    position: 'relative',
+  },
+  avatarSelectedCheck: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 16,
+    height: 16,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarCardLabel: { fontSize: 11, fontWeight: '700' },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',

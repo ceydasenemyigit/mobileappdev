@@ -37,7 +37,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "DailyDiary accesses your photo library so you can attach cover images to books, movies, and series."
+          "photosPermission": "DailyDiary accesses your photo library so you can attach cover images, journal photos, and place memories.",
+          "cameraPermission": "DailyDiary uses your camera so you can snap photos of places you visit."
         }
       ],
       "expo-secure-store",

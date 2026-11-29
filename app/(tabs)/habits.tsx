@@ -22,7 +22,8 @@ import {
 import { HabitDetailModal } from '@/components/HabitDetailModal';
 import { HabitEditorModal } from '@/components/HabitEditorModal';
 import { HabitIcon } from '@/components/HabitIcon';
-import { PixelCat, PixelLeaf } from '@/components/PixelArt';
+import { PixelCompanion, PixelLeaf } from '@/components/PixelArt';
+import { useCompanion } from '@/context/CompanionContext';
 import {
   addDaysToDateString,
   createHabit,
@@ -71,6 +72,7 @@ function buildRolling14DayWindow(today: DateString): DayCellInfo[] {
 
 export default function HabitsScreen() {
   const { colors, fontPixel } = useAppTheme();
+  const { avatar } = useCompanion();
   const today = useMemo(() => getTodayDateString(), []);
   const rollingWindow = useMemo(() => buildRolling14DayWindow(today), [today]);
 
@@ -470,7 +472,7 @@ export default function HabitsScreen() {
               { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <PixelCat variant="sitting" size={64} />
+            <PixelCompanion avatar={avatar} variant="sitting" size={64} />
             <Text
               style={[styles.emptyTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
             >

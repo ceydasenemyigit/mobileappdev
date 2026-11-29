@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLockProvider } from '@/components/LockScreen';
+import { CompanionProvider } from '@/context/CompanionContext';
 import { initDatabase } from '@/db/database';
 import { useAppTheme } from '@/theme';
 
@@ -52,11 +53,13 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style="light" />
-        <AppLockProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-          </Stack>
-        </AppLockProvider>
+        <CompanionProvider>
+          <AppLockProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+            </Stack>
+          </AppLockProvider>
+        </CompanionProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

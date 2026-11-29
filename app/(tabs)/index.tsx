@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import {
   Check,
+  CheckSquare,
   ChevronDown,
   ChevronUp,
   ImagePlus,
@@ -26,14 +27,19 @@ import {
   X,
 } from 'lucide-react-native';
 
+import { CompanionPickerModal } from '@/components/CompanionPickerModal';
 import { HabitIcon } from '@/components/HabitIcon';
 import { useAppLock } from '@/components/LockScreen';
-import { PixelCat, PixelLeaf } from '@/components/PixelArt';
+import { PixelCompanion, PixelLeaf, PixelPartyHat } from '@/components/PixelArt';
+import { useCompanion } from '@/context/CompanionContext';
 import {
   createTodo,
+  createWeeklyNote,
   deleteJournalEntry,
   deleteTodo,
+  deleteWeeklyNote,
   formatDisplayDate,
+  getBirthdays,
   getCalendarSummariesForMonth,
   getHabitLogsByDate,
   getHabits,
@@ -42,21 +48,24 @@ import {
   getJournalEntryByDate,
   getTodayDateString,
   getTodosByDate,
-  getWeeklyNote,
+  getWeeklyNotesByWeek,
   toggleHabitLog,
   toggleTodo,
+  toggleWeeklyNote,
+  updateWeeklyNote,
   upsertJournalEntry,
-  upsertWeeklyNote,
 } from '@/db/database';
 import { useAppTheme } from '@/theme';
 import {
   MOOD_OPTIONS,
+  type Birthday,
   type CalendarDaySummary,
   type DateString,
   type Habit,
   type JournalEntry,
   type MoodRating,
   type TodoItem,
+  type WeeklyNoteItem,
 } from '@/types';
 
 function parseYearMonth(dateStr: DateString): { year: number; month: number } {
@@ -64,36 +73,49 @@ function parseYearMonth(dateStr: DateString): { year: number; month: number } {
   return { year, month };
 }
 
+function getMonthDayKey(month: number, day: number): string {
+  return `${month}-${day}`;
+}
+
 export default function HomeScreen() {
   const { colors, fontPixel } = useAppTheme();
+  const { avatar } = useCompanion();
   const { suppressNextLock } = useAppLock();
   const today = useMemo(() => getTodayDateString(), []);
 
   const [selectedDate, setSelectedDate] = useState<DateString>(today);
   const [visibleMonth, setVisibleMonth] = useState(() => parseYearMonth(today));
   const [calendarExpanded, setCalendarExpanded] = useState(true);
+  const [companionPickerVisible, setCompanionPickerVisible] = useState(false);
 
   const [monthSummaries, setMonthSummaries] = useState<Record<DateString, CalendarDaySummary>>({});
+  const [birthdays, setBirthdays] = useState<Birthday[]>([]);
 
-  // Weekly Notes state (keyed by ISO week of selectedDate, collapsed by default)
+  // Multi-item Weekly Notes (collapsed by default)
   const currentWeekKey = useMemo(() => getIsoWeekKey(selectedDate), [selectedDate]);
   const currentWeekNumber = useMemo(
     () => Number(currentWeekKey.split('-W')[1] ?? 1),
     [currentWeekKey]
   );
   const currentWeekRange = useMemo(() => getIsoWeekRangeLabel(selectedDate), [selectedDate]);
-  const [weeklyNoteExpanded, setWeeklyNoteExpanded] = useState(false);
-  const [weeklyNoteText, setWeeklyNoteText] = useState('');
-  const [savedWeeklyNoteText, setSavedWeeklyNoteText] = useState('');
-  const [savingWeeklyNote, setSavingWeeklyNote] = useState(false);
+  const [weeklyNotes, setWeeklyNotes] = useState<WeeklyNoteItem[]>([]);
+  const [weeklyExpanded, setWeeklyExpanded] = useState(false);
+  const [weeklyAdding, setWeeklyAdding] = useState(false);
+  const [newWeeklyNoteText, setNewWeeklyNoteText] = useState('');
+  const [editingWeeklyId, setEditingWeeklyId] = useState<number | null>(null);
+  const [editingWeeklyText, setEditingWeeklyText] = useState('');
 
-  // Quick Habits & Daily Tasks state
+  // Quick Habits
   const [habits, setHabits] = useState<Habit[]>([]);
   const [completedHabitIds, setCompletedHabitIds] = useState<Set<number>>(new Set());
+
+  // Compact Expandable Daily Tasks (collapsed by default)
   const [todos, setTodos] = useState<TodoItem[]>([]);
+  const [tasksExpanded, setTasksExpanded] = useState(false);
+  const [tasksAdding, setTasksAdding] = useState(false);
   const [newTodoText, setNewTodoText] = useState('');
 
-  // Inline Pixel Forest Journal Card state
+  // Inline Pixel Forest Journal Card
   const [journalEntry, setJournalEntry] = useState<JournalEntry | null>(null);
   const [entryTitle, setEntryTitle] = useState('');
   const [entryContent, setEntryContent] = useState('');
@@ -109,13 +131,15 @@ export default function HomeScreen() {
 
   const loadSelectedDateData = useCallback(async (date: DateString) => {
     const weekKey = getIsoWeekKey(date);
-    const [entry, dayTodos, activeHabits, dayHabitLogs, weekly] = await Promise.all([
-      getJournalEntryByDate(date),
-      getTodosByDate(date),
-      getHabits(false),
-      getHabitLogsByDate(date),
-      getWeeklyNote(weekKey),
-    ]);
+    const [entry, dayTodos, activeHabits, dayHabitLogs, weekItems, allBirthdays] =
+      await Promise.all([
+        getJournalEntryByDate(date),
+        getTodosByDate(date),
+        getHabits(false),
+        getHabitLogsByDate(date),
+        getWeeklyNotesByWeek(weekKey),
+        getBirthdays(),
+      ]);
 
     setJournalEntry(entry);
     setEntryTitle(entry?.title ?? '');
@@ -127,10 +151,9 @@ export default function HomeScreen() {
     setTodos(dayTodos);
     setHabits(activeHabits);
     setCompletedHabitIds(new Set(dayHabitLogs.map((log) => log.habit_id)));
-
-    const wContent = weekly?.content ?? '';
-    setWeeklyNoteText(wContent);
-    setSavedWeeklyNoteText(wContent);
+    setWeeklyNotes(weekItems);
+    setEditingWeeklyId(null);
+    setBirthdays(allBirthdays);
   }, []);
 
   useFocusEffect(
@@ -140,10 +163,46 @@ export default function HomeScreen() {
     }, [loadMonthData, loadSelectedDateData, selectedDate, visibleMonth.month, visibleMonth.year])
   );
 
-  const handleSelectDate = (day: DateData) => {
-    setSelectedDate(day.dateString);
-    loadSelectedDateData(day.dateString);
-  };
+  // Map birthdays by "M-D" so they recur across every year automatically
+  const birthdaysByMonthDay = useMemo(() => {
+    const map = new Map<string, Birthday[]>();
+    for (const b of birthdays) {
+      const key = getMonthDayKey(b.birth_month, b.birth_day);
+      const list = map.get(key);
+      if (list) {
+        list.push(b);
+      } else {
+        map.set(key, [b]);
+      }
+    }
+    return map;
+  }, [birthdays]);
+
+  const selectedDateBirthdays = useMemo(() => {
+    const [, month, day] = selectedDate.split('-').map(Number);
+    return birthdaysByMonthDay.get(getMonthDayKey(month, day)) ?? [];
+  }, [birthdaysByMonthDay, selectedDate]);
+
+  const birthdayBannerTitle = useMemo(() => {
+    if (selectedDateBirthdays.length === 0) {
+      return null;
+    }
+    if (selectedDateBirthdays.length === 1) {
+      return `${selectedDateBirthdays[0].person_name.toUpperCase()}'S BIRTHDAY`;
+    }
+    const names = selectedDateBirthdays
+      .map((b) => b.person_name.toUpperCase())
+      .join(' & ');
+    return `${names}'S BIRTHDAY`;
+  }, [selectedDateBirthdays]);
+
+  const handleSelectDateString = useCallback(
+    (dateString: DateString) => {
+      setSelectedDate(dateString);
+      loadSelectedDateData(dateString);
+    },
+    [loadSelectedDateData]
+  );
 
   const handleJumpToday = () => {
     setSelectedDate(today);
@@ -159,21 +218,44 @@ export default function HomeScreen() {
     loadMonthData(nextYM.year, nextYM.month);
   };
 
-  const handleSaveWeeklyNote = async () => {
-    setSavingWeeklyNote(true);
-    try {
-      const saved = await upsertWeeklyNote(currentWeekKey, weeklyNoteText);
-      setWeeklyNoteText(saved.content);
-      setSavedWeeklyNoteText(saved.content);
-      setWeeklyNoteExpanded(false);
-    } catch (error) {
-      console.error('Failed to save weekly note:', error);
-      Alert.alert('Save Error', 'Could not save your weekly note.');
-    } finally {
-      setSavingWeeklyNote(false);
+  // Multi-item Weekly Notes handlers
+  const handleAddWeeklyNote = async () => {
+    const trimmed = newWeeklyNoteText.trim();
+    if (!trimmed) {
+      return;
     }
+    setNewWeeklyNoteText('');
+    await createWeeklyNote(currentWeekKey, trimmed);
+    const updated = await getWeeklyNotesByWeek(currentWeekKey);
+    setWeeklyNotes(updated);
+    setWeeklyAdding(false);
+    setWeeklyExpanded(true);
   };
 
+  const handleToggleWeeklyNote = async (id: number) => {
+    await toggleWeeklyNote(id);
+    const updated = await getWeeklyNotesByWeek(currentWeekKey);
+    setWeeklyNotes(updated);
+  };
+
+  const handleSaveEditWeeklyNote = async () => {
+    if (editingWeeklyId === null || !editingWeeklyText.trim()) {
+      setEditingWeeklyId(null);
+      return;
+    }
+    await updateWeeklyNote(editingWeeklyId, editingWeeklyText);
+    const updated = await getWeeklyNotesByWeek(currentWeekKey);
+    setWeeklyNotes(updated);
+    setEditingWeeklyId(null);
+    setEditingWeeklyText('');
+  };
+
+  const handleDeleteWeeklyNote = async (id: number) => {
+    setWeeklyNotes((prev) => prev.filter((item) => item.id !== id));
+    await deleteWeeklyNote(id);
+  };
+
+  // Quick Habit handlers
   const handleToggleHabit = async (habitId: number) => {
     setCompletedHabitIds((prev) => {
       const next = new Set(prev);
@@ -189,18 +271,18 @@ export default function HomeScreen() {
     loadMonthData(visibleMonth.year, visibleMonth.month);
   };
 
+  // Daily Tasks handlers
   const handleAddTodo = async () => {
     const trimmed = newTodoText.trim();
     if (!trimmed) {
       return;
     }
     setNewTodoText('');
-    const created = await createTodo({ date: selectedDate, text: trimmed });
-    setTodos((prev) => [
-      ...prev.filter((t) => !t.is_completed),
-      created,
-      ...prev.filter((t) => t.is_completed),
-    ]);
+    await createTodo({ date: selectedDate, text: trimmed });
+    const updated = await getTodosByDate(selectedDate);
+    setTodos(updated);
+    setTasksAdding(false);
+    setTasksExpanded(true);
     loadMonthData(visibleMonth.year, visibleMonth.month);
   };
 
@@ -217,6 +299,7 @@ export default function HomeScreen() {
     loadMonthData(visibleMonth.year, visibleMonth.month);
   };
 
+  // Journal handlers
   const handlePickJournalPhoto = async () => {
     suppressNextLock();
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -288,62 +371,17 @@ export default function HomeScreen() {
     ]);
   };
 
-  const markedDates = useMemo(() => {
-    const marks: Record<
-      string,
-      {
-        dots?: Array<{ key: string; color: string; selectedDotColor?: string }>;
-        selected?: boolean;
-        selectedColor?: string;
-        selectedTextColor?: string;
-      }
-    > = {};
-
-    Object.values(monthSummaries).forEach((summary) => {
-      const dots: Array<{ key: string; color: string; selectedDotColor?: string }> = [];
-      if (summary.hasJournal) {
-        dots.push({ key: 'journal', color: colors.surfaceLight, selectedDotColor: '#FFFFFF' });
-      }
-      if (summary.completedHabitCount > 0) {
-        dots.push({ key: 'habit', color: colors.accent, selectedDotColor: '#FFFFFF' });
-      }
-      if (summary.todoCount > 0 || summary.mediaCount > 0) {
-        dots.push({ key: 'todo', color: colors.accentGold, selectedDotColor: '#FFFFFF' });
-      }
-      if (dots.length > 0) {
-        marks[summary.date] = { dots };
-      }
-    });
-
-    marks[selectedDate] = {
-      ...(marks[selectedDate] ?? {}),
-      selected: true,
-      selectedColor: colors.primary,
-      selectedTextColor: '#FFFFFF',
-    };
-
-    return marks;
-  }, [colors.accent, colors.accentGold, colors.primary, colors.surfaceLight, monthSummaries, selectedDate]);
-
   const calendarTheme = useMemo(
     () => ({
       backgroundColor: colors.surface,
       calendarBackground: colors.surface,
       textSectionTitleColor: colors.textSecondary,
-      selectedDayBackgroundColor: colors.primary,
-      selectedDayTextColor: '#FFFFFF',
-      todayTextColor: colors.accentGold,
-      dayTextColor: colors.textPrimary,
-      textDisabledColor: '#4E634D',
       arrowColor: colors.accent,
       monthTextColor: colors.surfaceLight,
-      textDayFontFamily: fontPixel,
       textMonthFontFamily: fontPixel,
       textDayHeaderFontFamily: fontPixel,
-      textDayFontWeight: '600' as const,
       textMonthFontWeight: '700' as const,
       textDayHeaderFontWeight: '700' as const,
-      textDayFontSize: 13,
       textMonthFontSize: 15,
       textDayHeaderFontSize: 11,
     }),
@@ -352,7 +390,6 @@ export default function HomeScreen() {
 
   const completedTodosCount = todos.filter((t) => t.is_completed).length;
   const isViewingToday = selectedDate === today;
-  const weeklyNoteDirty = weeklyNoteText.trim() !== savedWeeklyNoteText.trim();
 
   return (
     <SafeAreaView
@@ -369,17 +406,25 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Top Pixel Header with Cat Mascot Badge */}
+          {/* Top Pixel Header — Tappable Companion Avatar Badge + Date / Birthday Banner */}
           <View style={styles.topHeader}>
             <View style={styles.brandCluster}>
-              <PixelCat variant="badge" size={40} />
-              <View>
+              <Pressable
+                onPress={() => setCompanionPickerVisible(true)}
+                hitSlop={6}
+                accessibilityLabel="Change pixel companion avatar"
+              >
+                <PixelCompanion avatar={avatar} variant="badge" size={42} />
+              </Pressable>
+
+              <View style={styles.headerTextWrap}>
                 <Text
                   style={[styles.brandKicker, { color: colors.accent, fontFamily: fontPixel }]}
                 >
                   DAILYDIARY
                 </Text>
                 <Text
+                  numberOfLines={1}
                   style={[styles.dateTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}
                 >
                   {formatDisplayDate(selectedDate)}
@@ -397,7 +442,10 @@ export default function HomeScreen() {
                   ]}
                 >
                   <Text
-                    style={[styles.todayBtnText, { color: colors.textOnLight, fontFamily: fontPixel }]}
+                    style={[
+                      styles.todayBtnText,
+                      { color: colors.textOnLight, fontFamily: fontPixel },
+                    ]}
                   >
                     Today
                   </Text>
@@ -421,7 +469,29 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {/* Interactive Monthly Calendar (Deep Pine Pixel Frame) */}
+          {/* Prominent UPPERCASE Birthday Header Banner when selected date matches a Birthday */}
+          {birthdayBannerTitle ? (
+            <View
+              style={[
+                styles.birthdayBanner,
+                { backgroundColor: colors.accentGold, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <PixelPartyHat size={22} />
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.birthdayBannerText,
+                  { color: colors.textOnLight, fontFamily: fontPixel },
+                ]}
+              >
+                {birthdayBannerTitle}
+              </Text>
+              <PixelPartyHat size={22} />
+            </View>
+          ) : null}
+
+          {/* Interactive Monthly Calendar with Recurring Birthday Party Hats */}
           {calendarExpanded ? (
             <View
               style={[
@@ -431,21 +501,93 @@ export default function HomeScreen() {
               ]}
             >
               <Calendar
-                key="forest-pixel-calendar"
+                key="forest-pixel-calendar-v2"
                 current={selectedDate}
-                onDayPress={handleSelectDate}
                 onMonthChange={handleMonthChange}
-                markingType="multi-dot"
-                markedDates={markedDates}
                 theme={calendarTheme}
                 enableSwipeMonths
+                dayComponent={({ date, state }) => {
+                  if (!date) {
+                    return <View style={styles.calDayCell} />;
+                  }
+                  const dateStr = date.dateString;
+                  const isSelected = dateStr === selectedDate;
+                  const isTodayCell = dateStr === today;
+                  const isDisabled = state === 'disabled';
+                  const hasBirthday = birthdaysByMonthDay.has(
+                    getMonthDayKey(date.month, date.day)
+                  );
+                  const summary = monthSummaries[dateStr];
+
+                  return (
+                    <Pressable
+                      onPress={() => handleSelectDateString(dateStr)}
+                      style={[
+                        styles.calDayCell,
+                        isSelected && {
+                          backgroundColor: colors.primary,
+                          borderColor: colors.pixelBorder,
+                          borderWidth: 2,
+                        },
+                        !isSelected &&
+                          isTodayCell && {
+                            borderColor: colors.accentGold,
+                            borderWidth: 1.5,
+                          },
+                      ]}
+                    >
+                      {hasBirthday ? (
+                        <View style={styles.calHatBadge}>
+                          <PixelPartyHat size={12} />
+                        </View>
+                      ) : null}
+
+                      <Text
+                        style={[
+                          styles.calDayNum,
+                          {
+                            fontFamily: fontPixel,
+                            color: isSelected
+                              ? '#FFFFFF'
+                              : isDisabled
+                                ? '#4E634D'
+                                : isTodayCell
+                                  ? colors.accentGold
+                                  : colors.textPrimary,
+                          },
+                        ]}
+                      >
+                        {date.day}
+                      </Text>
+
+                      <View style={styles.calDotsRow}>
+                        {summary?.hasJournal ? (
+                          <View
+                            style={[styles.calDot, { backgroundColor: colors.surfaceLight }]}
+                          />
+                        ) : null}
+                        {(summary?.completedHabitCount ?? 0) > 0 ? (
+                          <View style={[styles.calDot, { backgroundColor: colors.accent }]} />
+                        ) : null}
+                        {(summary?.todoCount ?? 0) > 0 ? (
+                          <View
+                            style={[styles.calDot, { backgroundColor: colors.accentGold }]}
+                          />
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                }}
               />
 
               <View style={[styles.legendRow, { borderTopColor: colors.surfaceElevated }]}>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendPixel, { backgroundColor: colors.surfaceLight }]} />
                   <Text
-                    style={[styles.legendText, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                    style={[
+                      styles.legendText,
+                      { color: colors.textSecondary, fontFamily: fontPixel },
+                    ]}
                   >
                     Diary
                   </Text>
@@ -453,7 +595,10 @@ export default function HomeScreen() {
                 <View style={styles.legendItem}>
                   <View style={[styles.legendPixel, { backgroundColor: colors.accent }]} />
                   <Text
-                    style={[styles.legendText, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                    style={[
+                      styles.legendText,
+                      { color: colors.textSecondary, fontFamily: fontPixel },
+                    ]}
                   >
                     Habits
                   </Text>
@@ -461,30 +606,50 @@ export default function HomeScreen() {
                 <View style={styles.legendItem}>
                   <View style={[styles.legendPixel, { backgroundColor: colors.accentGold }]} />
                   <Text
-                    style={[styles.legendText, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                    style={[
+                      styles.legendText,
+                      { color: colors.textSecondary, fontFamily: fontPixel },
+                    ]}
                   >
                     Tasks
+                  </Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <PixelPartyHat size={11} />
+                  <Text
+                    style={[
+                      styles.legendText,
+                      { color: colors.textSecondary, fontFamily: fontPixel },
+                    ]}
+                  >
+                    B-Day
                   </Text>
                 </View>
               </View>
             </View>
           ) : null}
 
-          {/* Compact, Expandable Weekly Notes Bar Directly Below Calendar */}
+          {/* COMPACT, MULTI-ITEM & EXPANDABLE: Weekly Notes (Collapsed by Default) */}
           <View
             style={[
-              styles.weeklyCompactCard,
+              styles.compactSectionCard,
               { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <Pressable
-              onPress={() => setWeeklyNoteExpanded((prev) => !prev)}
-              style={styles.weeklyCompactHeader}
-              accessibilityLabel={`Toggle Weekly Notes for Week ${currentWeekNumber}`}
-            >
-              <View style={styles.weeklyTitleCluster}>
+            <View style={styles.compactBarHeader}>
+              <Pressable
+                onPress={() => {
+                  const next = !weeklyExpanded;
+                  setWeeklyExpanded(next);
+                  if (!next) {
+                    setWeeklyAdding(false);
+                    setEditingWeeklyId(null);
+                  }
+                }}
+                style={styles.compactTitleTap}
+              >
                 <PixelLeaf size={16} />
-                <View style={styles.weeklyTitleTextWrap}>
+                <View style={styles.compactTitleTextWrap}>
                   <Text
                     numberOfLines={1}
                     style={[
@@ -492,127 +657,440 @@ export default function HomeScreen() {
                       { color: colors.textPrimary, fontFamily: fontPixel },
                     ]}
                   >
-                    Weekly Notes (Week {currentWeekNumber})
+                    Weekly Notes (W{currentWeekNumber})
                   </Text>
                   <Text
                     style={[
-                      styles.weekRangeCompact,
+                      styles.compactSubtitle,
                       { color: colors.textMuted, fontFamily: fontPixel },
                     ]}
                   >
-                    {currentWeekKey} · {currentWeekRange}
+                    {currentWeekRange}
                   </Text>
                 </View>
-              </View>
-
-              <Pressable
-                onPress={() => setWeeklyNoteExpanded((prev) => !prev)}
-                hitSlop={8}
-                style={[
-                  styles.weeklyActionBtn,
-                  {
-                    backgroundColor: weeklyNoteExpanded
-                      ? colors.surfaceElevated
-                      : savedWeeklyNoteText
-                        ? colors.surfaceLight
-                        : colors.primary,
-                    borderColor: colors.pixelBorder,
-                  },
-                ]}
-                accessibilityLabel={
-                  weeklyNoteExpanded
-                    ? 'Collapse weekly notes'
-                    : savedWeeklyNoteText
-                      ? 'Edit weekly note'
-                      : 'Add weekly note'
-                }
-              >
-                {weeklyNoteExpanded ? (
-                  <X size={15} color={colors.textPrimary} strokeWidth={2.5} />
-                ) : savedWeeklyNoteText ? (
-                  <Pencil size={13} color={colors.textOnLight} strokeWidth={2.4} />
-                ) : (
-                  <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
-                )}
               </Pressable>
-            </Pressable>
 
-            {/* Compact 1–2 line preview when collapsed and note exists */}
-            {!weeklyNoteExpanded && savedWeeklyNoteText.length > 0 ? (
-              <Pressable
-                onPress={() => setWeeklyNoteExpanded(true)}
-                style={[styles.weeklyPreviewBox, { borderTopColor: colors.surfaceElevated }]}
-              >
-                <Text
-                  numberOfLines={2}
-                  style={[styles.weeklyPreviewText, { color: colors.textSecondary }]}
-                >
-                  {savedWeeklyNoteText}
-                </Text>
-              </Pressable>
-            ) : null}
-
-            {/* Expanded Editor (only shown when user taps + / Edit / preview) */}
-            {weeklyNoteExpanded ? (
-              <View style={[styles.weeklyExpandedBody, { borderTopColor: colors.surfaceElevated }]}>
-                <TextInput
-                  value={weeklyNoteText}
-                  onChangeText={setWeeklyNoteText}
-                  placeholder="Write weekly note..."
-                  placeholderTextColor={colors.textMuted}
-                  multiline
-                  textAlignVertical="top"
-                  autoFocus
+              <View style={styles.compactRightCluster}>
+                <View
                   style={[
-                    styles.weeklyInput,
-                    {
-                      backgroundColor: '#152015',
-                      borderColor: colors.pixelBorder,
-                      color: colors.textPrimary,
-                    },
+                    styles.countBadge,
+                    { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
                   ]}
-                />
-
-                <View style={styles.weeklyFooterRow}>
-                  <Pressable
-                    onPress={() => {
-                      setWeeklyNoteText(savedWeeklyNoteText);
-                      setWeeklyNoteExpanded(false);
-                    }}
-                    hitSlop={8}
-                  >
-                    <Text
-                      style={[
-                        styles.syncStatusText,
-                        { color: colors.textSecondary, fontFamily: fontPixel },
-                      ]}
-                    >
-                      Cancel
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={handleSaveWeeklyNote}
-                    disabled={savingWeeklyNote}
-                    style={({ pressed }) => [
-                      styles.retroSmallBtn,
-                      {
-                        backgroundColor: weeklyNoteDirty ? colors.primary : colors.primaryDark,
-                        borderColor: colors.pixelBorder,
-                        opacity: savingWeeklyNote || pressed ? 0.82 : 1,
-                      },
+                >
+                  <Text
+                    style={[
+                      styles.countBadgeText,
+                      { color: colors.textOnLight, fontFamily: fontPixel },
                     ]}
                   >
-                    <Text
+                    {weeklyNotes.length}
+                  </Text>
+                </View>
+
+                <Pressable
+                  onPress={() => {
+                    if (weeklyAdding) {
+                      setWeeklyAdding(false);
+                    } else {
+                      setWeeklyExpanded(true);
+                      setWeeklyAdding(true);
+                    }
+                  }}
+                  hitSlop={6}
+                  style={[
+                    styles.compactPlusBtn,
+                    {
+                      backgroundColor: weeklyAdding ? colors.surfaceElevated : colors.primary,
+                      borderColor: colors.pixelBorder,
+                    },
+                  ]}
+                  accessibilityLabel="Add weekly note"
+                >
+                  {weeklyAdding ? (
+                    <X size={15} color={colors.textPrimary} strokeWidth={2.6} />
+                  ) : (
+                    <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {weeklyExpanded ? (
+              <View style={[styles.compactBody, { borderTopColor: colors.surfaceElevated }]}>
+                {weeklyAdding ? (
+                  <View style={styles.inlineAddRow}>
+                    <TextInput
+                      value={newWeeklyNoteText}
+                      onChangeText={setNewWeeklyNoteText}
+                      placeholder="Add a note for this week..."
+                      placeholderTextColor={colors.textMuted}
+                      returnKeyType="done"
+                      onSubmitEditing={handleAddWeeklyNote}
+                      autoFocus
                       style={[
-                        styles.retroBtnLabel,
-                        { color: colors.primaryText, fontFamily: fontPixel },
+                        styles.inlineInput,
+                        {
+                          backgroundColor: '#152015',
+                          borderColor: colors.pixelBorder,
+                          color: colors.textPrimary,
+                        },
+                      ]}
+                    />
+                    <Pressable
+                      onPress={handleAddWeeklyNote}
+                      disabled={!newWeeklyNoteText.trim()}
+                      style={[
+                        styles.inlineSubmitBtn,
+                        {
+                          backgroundColor: newWeeklyNoteText.trim()
+                            ? colors.primary
+                            : colors.surfaceElevated,
+                          borderColor: colors.pixelBorder,
+                        },
                       ]}
                     >
-                      {savingWeeklyNote ? 'Saving...' : 'Save'}
-                    </Text>
-                  </Pressable>
+                      <Text
+                        style={[
+                          styles.inlineSubmitText,
+                          { color: '#FFFFFF', fontFamily: fontPixel },
+                        ]}
+                      >
+                        Add
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {weeklyNotes.length > 0 ? (
+                  <View style={styles.itemList}>
+                    {weeklyNotes.map((note) => {
+                      const isEditing = editingWeeklyId === note.id;
+                      return (
+                        <View
+                          key={note.id}
+                          style={[
+                            styles.itemPixelRow,
+                            {
+                              backgroundColor: colors.surfaceElevated,
+                              borderColor: colors.pixelBorder,
+                            },
+                          ]}
+                        >
+                          {isEditing ? (
+                            <View style={styles.editInlineRow}>
+                              <TextInput
+                                value={editingWeeklyText}
+                                onChangeText={setEditingWeeklyText}
+                                onSubmitEditing={handleSaveEditWeeklyNote}
+                                autoFocus
+                                style={[
+                                  styles.editInlineInput,
+                                  {
+                                    backgroundColor: '#152015',
+                                    borderColor: colors.pixelBorder,
+                                    color: colors.textPrimary,
+                                  },
+                                ]}
+                              />
+                              <Pressable
+                                onPress={handleSaveEditWeeklyNote}
+                                style={[
+                                  styles.editSaveMiniBtn,
+                                  {
+                                    backgroundColor: colors.primary,
+                                    borderColor: colors.pixelBorder,
+                                  },
+                                ]}
+                              >
+                                <Check size={14} color="#FFFFFF" strokeWidth={2.8} />
+                              </Pressable>
+                              <Pressable
+                                onPress={() => setEditingWeeklyId(null)}
+                                style={[
+                                  styles.editSaveMiniBtn,
+                                  {
+                                    backgroundColor: colors.surface,
+                                    borderColor: colors.pixelBorder,
+                                  },
+                                ]}
+                              >
+                                <X size={14} color={colors.textSecondary} />
+                              </Pressable>
+                            </View>
+                          ) : (
+                            <>
+                              <Pressable
+                                onPress={() => handleToggleWeeklyNote(note.id)}
+                                style={styles.itemTapArea}
+                              >
+                                <View
+                                  style={[
+                                    styles.pixelCheckbox,
+                                    {
+                                      backgroundColor: note.is_done
+                                        ? colors.primary
+                                        : colors.surface,
+                                      borderColor: colors.pixelBorder,
+                                    },
+                                  ]}
+                                >
+                                  {note.is_done ? (
+                                    <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                                  ) : null}
+                                </View>
+                                <Text
+                                  style={[
+                                    styles.itemText,
+                                    {
+                                      color: note.is_done ? colors.textMuted : colors.textPrimary,
+                                      textDecorationLine: note.is_done ? 'line-through' : 'none',
+                                    },
+                                  ]}
+                                >
+                                  {note.content}
+                                </Text>
+                              </Pressable>
+
+                              <View style={styles.itemActions}>
+                                <Pressable
+                                  onPress={() => {
+                                    setEditingWeeklyId(note.id);
+                                    setEditingWeeklyText(note.content);
+                                  }}
+                                  hitSlop={8}
+                                  style={styles.itemIconBtn}
+                                  accessibilityLabel="Edit weekly note"
+                                >
+                                  <Pencil size={13} color={colors.textSecondary} />
+                                </Pressable>
+                                <Pressable
+                                  onPress={() => handleDeleteWeeklyNote(note.id)}
+                                  hitSlop={8}
+                                  style={styles.itemIconBtn}
+                                  accessibilityLabel="Delete weekly note"
+                                >
+                                  <Trash2 size={14} color={colors.textMuted} />
+                                </Pressable>
+                              </View>
+                            </>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : !weeklyAdding ? (
+                  <Text
+                    style={[
+                      styles.emptyHintText,
+                      { color: colors.textMuted, fontFamily: fontPixel },
+                    ]}
+                  >
+                    No weekly notes yet. Tap + to add one.
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
+          {/* COMPACT, MULTI-ITEM & EXPANDABLE: Daily Tasks (Same Pattern, Collapsed by Default) */}
+          <View
+            style={[
+              styles.compactSectionCard,
+              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+            ]}
+          >
+            <View style={styles.compactBarHeader}>
+              <Pressable
+                onPress={() => {
+                  const next = !tasksExpanded;
+                  setTasksExpanded(next);
+                  if (!next) {
+                    setTasksAdding(false);
+                  }
+                }}
+                style={styles.compactTitleTap}
+              >
+                <CheckSquare size={16} color={colors.accentGold} strokeWidth={2.2} />
+                <View style={styles.compactTitleTextWrap}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.panelTitle,
+                      { color: colors.textPrimary, fontFamily: fontPixel },
+                    ]}
+                  >
+                    Daily Tasks
+                  </Text>
+                  <Text
+                    style={[
+                      styles.compactSubtitle,
+                      { color: colors.textMuted, fontFamily: fontPixel },
+                    ]}
+                  >
+                    {todos.length > 0
+                      ? `${completedTodosCount}/${todos.length} completed`
+                      : 'Tap + to add tasks'}
+                  </Text>
                 </View>
+              </Pressable>
+
+              <View style={styles.compactRightCluster}>
+                <View
+                  style={[
+                    styles.countBadge,
+                    { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.countBadgeText,
+                      { color: colors.textOnLight, fontFamily: fontPixel },
+                    ]}
+                  >
+                    {todos.length}
+                  </Text>
+                </View>
+
+                <Pressable
+                  onPress={() => {
+                    if (tasksAdding) {
+                      setTasksAdding(false);
+                    } else {
+                      setTasksExpanded(true);
+                      setTasksAdding(true);
+                    }
+                  }}
+                  hitSlop={6}
+                  style={[
+                    styles.compactPlusBtn,
+                    {
+                      backgroundColor: tasksAdding ? colors.surfaceElevated : colors.primary,
+                      borderColor: colors.pixelBorder,
+                    },
+                  ]}
+                  accessibilityLabel="Add daily task"
+                >
+                  {tasksAdding ? (
+                    <X size={15} color={colors.textPrimary} strokeWidth={2.6} />
+                  ) : (
+                    <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {tasksExpanded ? (
+              <View style={[styles.compactBody, { borderTopColor: colors.surfaceElevated }]}>
+                {tasksAdding ? (
+                  <View style={styles.inlineAddRow}>
+                    <TextInput
+                      value={newTodoText}
+                      onChangeText={setNewTodoText}
+                      placeholder="Add a task for today..."
+                      placeholderTextColor={colors.textMuted}
+                      returnKeyType="done"
+                      onSubmitEditing={handleAddTodo}
+                      autoFocus
+                      style={[
+                        styles.inlineInput,
+                        {
+                          backgroundColor: '#152015',
+                          borderColor: colors.pixelBorder,
+                          color: colors.textPrimary,
+                        },
+                      ]}
+                    />
+                    <Pressable
+                      onPress={handleAddTodo}
+                      disabled={!newTodoText.trim()}
+                      style={[
+                        styles.inlineSubmitBtn,
+                        {
+                          backgroundColor: newTodoText.trim()
+                            ? colors.primary
+                            : colors.surfaceElevated,
+                          borderColor: colors.pixelBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.inlineSubmitText,
+                          { color: '#FFFFFF', fontFamily: fontPixel },
+                        ]}
+                      >
+                        Add
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {todos.length > 0 ? (
+                  <View style={styles.itemList}>
+                    {todos.map((item) => (
+                      <View
+                        key={item.id}
+                        style={[
+                          styles.itemPixelRow,
+                          {
+                            backgroundColor: colors.surfaceElevated,
+                            borderColor: colors.pixelBorder,
+                          },
+                        ]}
+                      >
+                        <Pressable
+                          onPress={() => handleToggleTodo(item.id)}
+                          style={styles.itemTapArea}
+                        >
+                          <View
+                            style={[
+                              styles.pixelCheckbox,
+                              {
+                                backgroundColor: item.is_completed
+                                  ? colors.primary
+                                  : colors.surface,
+                                borderColor: colors.pixelBorder,
+                              },
+                            ]}
+                          >
+                            {item.is_completed ? (
+                              <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                            ) : null}
+                          </View>
+                          <Text
+                            style={[
+                              styles.itemText,
+                              {
+                                color: item.is_completed ? colors.textMuted : colors.textPrimary,
+                                textDecorationLine: item.is_completed ? 'line-through' : 'none',
+                              },
+                            ]}
+                          >
+                            {item.text}
+                          </Text>
+                        </Pressable>
+
+                        <Pressable
+                          onPress={() => handleDeleteTodo(item.id)}
+                          hitSlop={10}
+                          style={styles.itemIconBtn}
+                          accessibilityLabel="Delete task"
+                        >
+                          <Trash2 size={14} color={colors.textMuted} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                ) : !tasksAdding ? (
+                  <Text
+                    style={[
+                      styles.emptyHintText,
+                      { color: colors.textMuted, fontFamily: fontPixel },
+                    ]}
+                  >
+                    No tasks for this date. Tap + to add one.
+                  </Text>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -625,9 +1103,7 @@ export default function HomeScreen() {
               >
                 QUICK HABITS
               </Text>
-              <Text
-                style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}
-              >
+              <Text style={[styles.sectionMeta, { color: colors.accent, fontFamily: fontPixel }]}>
                 {habits.length > 0
                   ? `${completedHabitIds.size}/${habits.length} DONE`
                   : 'DAILY QUESTS'}
@@ -707,155 +1183,23 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* Daily To-Do Checklist ("Tasks") */}
-          <View
-            style={[
-              styles.pixelPanel,
-              { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
-            ]}
-          >
-            <View style={styles.cardHeaderRow}>
-              <Text
-                style={[styles.panelTitle, { color: colors.textPrimary, fontFamily: fontPixel }]}
-              >
-                DAILY TASKS
-              </Text>
-              {todos.length > 0 ? (
-                <View
-                  style={[
-                    styles.countBadge,
-                    { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.countBadgeText,
-                      { color: colors.textOnLight, fontFamily: fontPixel },
-                    ]}
-                  >
-                    {completedTodosCount}/{todos.length}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View style={styles.todoInputRow}>
-              <TextInput
-                value={newTodoText}
-                onChangeText={setNewTodoText}
-                placeholder="Add a task for today..."
-                placeholderTextColor={colors.textMuted}
-                returnKeyType="done"
-                onSubmitEditing={handleAddTodo}
-                style={[
-                  styles.todoInput,
-                  {
-                    backgroundColor: '#152015',
-                    borderColor: colors.pixelBorder,
-                    color: colors.textPrimary,
-                  },
-                ]}
-              />
-              <Pressable
-                onPress={handleAddTodo}
-                disabled={!newTodoText.trim()}
-                style={[
-                  styles.todoAddBtn,
-                  {
-                    backgroundColor: newTodoText.trim() ? colors.primary : colors.surfaceElevated,
-                    borderColor: colors.pixelBorder,
-                  },
-                ]}
-                accessibilityLabel="Add task"
-              >
-                <Plus
-                  size={18}
-                  color={newTodoText.trim() ? '#FFFFFF' : colors.textMuted}
-                  strokeWidth={2.6}
-                />
-              </Pressable>
-            </View>
-
-            {todos.length > 0 ? (
-              <View style={styles.todoList}>
-                {todos.map((item) => (
-                  <View
-                    key={item.id}
-                    style={[
-                      styles.todoPixelRow,
-                      {
-                        backgroundColor: colors.surfaceElevated,
-                        borderColor: colors.pixelBorder,
-                      },
-                    ]}
-                  >
-                    <Pressable
-                      onPress={() => handleToggleTodo(item.id)}
-                      style={styles.todoTapArea}
-                    >
-                      <View
-                        style={[
-                          styles.pixelCheckbox,
-                          {
-                            backgroundColor: item.is_completed
-                              ? colors.primary
-                              : colors.surface,
-                            borderColor: colors.pixelBorder,
-                          },
-                        ]}
-                      >
-                        {item.is_completed ? (
-                          <Check size={13} color="#FFFFFF" strokeWidth={3} />
-                        ) : null}
-                      </View>
-                      <Text
-                        style={[
-                          styles.todoText,
-                          {
-                            color: item.is_completed ? colors.textMuted : colors.textPrimary,
-                            textDecorationLine: item.is_completed ? 'line-through' : 'none',
-                          },
-                        ]}
-                      >
-                        {item.text}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => handleDeleteTodo(item.id)}
-                      hitSlop={10}
-                      style={styles.todoDeleteBtn}
-                      accessibilityLabel="Delete task"
-                    >
-                      <Trash2 size={15} color={colors.textMuted} />
-                    </Pressable>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Text
-                style={[styles.emptyHintText, { color: colors.textMuted, fontFamily: fontPixel }]}
-              >
-                No tasks logged for this date.
-              </Text>
-            )}
-          </View>
-
-          {/* Daily Journal Card — Pixel Cat Perching on Light Title Pill + Dark Editor + Submit */}
+          {/* Daily Journal Card — Selected Pixel Companion Sitting on Top */}
           <View style={styles.journalSectionWrap}>
-            {/* Pixel Cat Sitting Right on the Journal Edge */}
             <View style={styles.journalCatHeader}>
               <Text
                 style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
               >
                 DAILY JOURNAL
               </Text>
-              <View style={styles.catPerchRight}>
-                <PixelCat variant="sitting" size={64} />
-              </View>
+              <Pressable
+                onPress={() => setCompanionPickerVisible(true)}
+                style={styles.catPerchRight}
+                accessibilityLabel="Tap to change pixel companion"
+              >
+                <PixelCompanion avatar={avatar} variant="sitting" size={64} />
+              </Pressable>
             </View>
 
-            {/* Light #E8ECE8 Pixel-Bordered "Entry Title" Pill */}
             <View
               style={[
                 styles.entryTitleBanner,
@@ -878,17 +1222,18 @@ export default function HomeScreen() {
               />
             </View>
 
-            {/* Dark #1E2B1E "Write something..." Text Area + Mood & Photo + Submit */}
             <View
               style={[
                 styles.journalEditorBox,
                 { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
               ]}
             >
-              {/* Compact Mood 1–5 Pixel Strip */}
               <View style={styles.moodStrip}>
                 <Text
-                  style={[styles.moodStripLabel, { color: colors.textSecondary, fontFamily: fontPixel }]}
+                  style={[
+                    styles.moodStripLabel,
+                    { color: colors.textSecondary, fontFamily: fontPixel },
+                  ]}
                 >
                   MOOD
                 </Text>
@@ -927,11 +1272,8 @@ export default function HomeScreen() {
                 </View>
               </View>
 
-              {/* Optional Photo Memory */}
               {entryPhotoUri ? (
-                <View
-                  style={[styles.photoPreviewBox, { borderColor: colors.pixelBorder }]}
-                >
+                <View style={[styles.photoPreviewBox, { borderColor: colors.pixelBorder }]}>
                   <Image
                     source={{ uri: entryPhotoUri }}
                     style={styles.journalPhoto}
@@ -953,7 +1295,6 @@ export default function HomeScreen() {
                 </View>
               ) : null}
 
-              {/* Multi-Line Narrative Diary Area */}
               <TextInput
                 value={entryContent}
                 onChangeText={(text) => {
@@ -967,7 +1308,6 @@ export default function HomeScreen() {
                 style={[styles.journalTextArea, { color: colors.textPrimary }]}
               />
 
-              {/* Bottom Action Bar: Photo Button + Delete + Retro Submit Button */}
               <View style={[styles.journalActionBar, { borderTopColor: colors.surfaceElevated }]}>
                 <View style={styles.journalLeftActions}>
                   <Pressable
@@ -1032,22 +1372,23 @@ export default function HomeScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <CompanionPickerModal
+        visible={companionPickerVisible}
+        onClose={() => setCompanionPickerVisible(false)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
+  flex: { flex: 1 },
+  safeArea: { flex: 1 },
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 38,
-    gap: 16,
+    gap: 14,
   },
   topHeader: {
     flexDirection: 'row',
@@ -1061,21 +1402,15 @@ const styles = StyleSheet.create({
     gap: 10,
     flex: 1,
   },
+  headerTextWrap: { flex: 1 },
   brandKicker: {
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.8,
     marginBottom: 2,
   },
-  dateTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  dateTitle: { fontSize: 16, fontWeight: '700' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   todayBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -1083,10 +1418,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderBottomWidth: 4,
   },
-  todayBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  todayBtnText: { fontSize: 11, fontWeight: '700' },
   calendarToggleBtn: {
     width: 36,
     height: 36,
@@ -1096,70 +1428,98 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  birthdayBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderRadius: 8,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  birthdayBannerText: {
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textAlign: 'center',
+    flexShrink: 1,
+  },
   pixelPanel: {
     borderRadius: 8,
     borderWidth: 2,
     borderBottomWidth: 4,
     padding: 14,
   },
-  calendarPanel: {
-    padding: 10,
-    paddingBottom: 12,
+  calendarPanel: { padding: 10, paddingBottom: 12 },
+  calDayCell: {
+    width: 38,
+    height: 40,
+    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
+  calHatBadge: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+  },
+  calDayNum: { fontSize: 12, fontWeight: '700' },
+  calDotsRow: {
+    flexDirection: 'row',
+    gap: 2,
+    height: 5,
+    marginTop: 2,
+    alignItems: 'center',
+  },
+  calDot: { width: 4, height: 4, borderRadius: 1 },
   legendRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 18,
+    gap: 14,
     marginTop: 8,
     paddingTop: 10,
     borderTopWidth: 1,
+    flexWrap: 'wrap',
   },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendPixel: {
-    width: 7,
-    height: 7,
-    borderRadius: 1,
-  },
-  legendText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  weeklyCompactCard: {
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendPixel: { width: 7, height: 7, borderRadius: 1 },
+  legendText: { fontSize: 10, fontWeight: '700' },
+  compactSectionCard: {
     borderRadius: 8,
     borderWidth: 2,
     borderBottomWidth: 4,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  weeklyCompactHeader: {
+  compactBarHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
   },
-  weeklyTitleCluster: {
+  compactTitleTap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
     flex: 1,
   },
-  weeklyTitleTextWrap: {
-    flex: 1,
+  compactTitleTextWrap: { flex: 1 },
+  panelTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  compactSubtitle: { fontSize: 10, marginTop: 2 },
+  compactRightCluster: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  countBadge: {
+    minWidth: 26,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 2,
+    alignItems: 'center',
   },
-  panelTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  weekRangeCompact: {
-    fontSize: 10,
-    marginTop: 2,
-  },
-  weeklyActionBtn: {
+  countBadgeText: { fontSize: 11, fontWeight: '700' },
+  compactPlusBtn: {
     width: 32,
     height: 32,
     borderRadius: 6,
@@ -1168,72 +1528,94 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  weeklyPreviewBox: {
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-  },
-  weeklyPreviewText: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  weeklyExpandedBody: {
+  compactBody: {
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
+    gap: 8,
   },
-  weeklyInput: {
-    borderRadius: 6,
-    borderWidth: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    lineHeight: 20,
-    minHeight: 78,
-    marginBottom: 10,
-  },
-  weeklyFooterRow: {
+  inlineAddRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 8,
   },
-  syncStatusText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  retroSmallBtn: {
-    paddingHorizontal: 14,
+  inlineInput: {
+    flex: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 11,
     paddingVertical: 8,
+    fontSize: 14,
+  },
+  inlineSubmitBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 6,
     borderWidth: 2,
     borderBottomWidth: 4,
   },
-  retroBtnLabel: {
-    fontSize: 12,
-    fontWeight: '700',
+  inlineSubmitText: { fontSize: 12, fontWeight: '700' },
+  itemList: { gap: 7 },
+  itemPixelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 6,
+    borderWidth: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
   },
-  sectionBlock: {
-    gap: 8,
+  itemTapArea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    paddingRight: 6,
   },
+  pixelCheckbox: {
+    width: 21,
+    height: 21,
+    borderRadius: 4,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemText: { fontSize: 14, lineHeight: 20, flex: 1 },
+  itemActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  itemIconBtn: { padding: 4 },
+  editInlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  editInlineInput: {
+    flex: 1,
+    borderRadius: 5,
+    borderWidth: 2,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    fontSize: 13,
+  },
+  editSaveMiniBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 5,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyHintText: { fontSize: 11, textAlign: 'center', paddingVertical: 6 },
+  sectionBlock: { gap: 8 },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 2,
   },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
-  sectionMeta: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  habitsStripContent: {
-    gap: 8,
-    paddingRight: 8,
-  },
+  sectionTitle: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2 },
+  sectionMeta: { fontSize: 11, fontWeight: '700' },
+  habitsStripContent: { gap: 8, paddingRight: 8 },
   habitChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1253,10 +1635,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  habitChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  habitChipText: { fontSize: 12, fontWeight: '700' },
   emptyHabitBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1267,91 +1646,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  emptyHabitText: {
-    fontSize: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  countBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 2,
-  },
-  countBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  todoInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
-  },
-  todoInput: {
-    flex: 1,
-    borderRadius: 6,
-    borderWidth: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 14,
-  },
-  todoAddBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  todoList: {
-    gap: 8,
-  },
-  todoPixelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 6,
-    borderWidth: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-  },
-  todoTapArea: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-    paddingRight: 8,
-  },
-  pixelCheckbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 4,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  todoText: {
-    fontSize: 14,
-    lineHeight: 20,
-    flex: 1,
-  },
-  todoDeleteBtn: {
-    padding: 4,
-  },
-  emptyHintText: {
-    fontSize: 12,
-    textAlign: 'center',
-    paddingVertical: 8,
-  },
-  journalSectionWrap: {
-    marginTop: 2,
-  },
+  emptyHabitText: { fontSize: 12 },
+  journalSectionWrap: { marginTop: 2 },
   journalCatHeader: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -1360,9 +1656,7 @@ const styles = StyleSheet.create({
     marginBottom: -4,
     zIndex: 2,
   },
-  catPerchRight: {
-    marginRight: 10,
-  },
+  catPerchRight: { marginRight: 10 },
   entryTitleBanner: {
     borderRadius: 8,
     borderWidth: 3,
@@ -1371,11 +1665,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 8,
   },
-  entryTitleInput: {
-    fontSize: 16,
-    fontWeight: '700',
-    paddingVertical: 2,
-  },
+  entryTitleInput: { fontSize: 16, fontWeight: '700', paddingVertical: 2 },
   journalEditorBox: {
     borderRadius: 8,
     borderWidth: 3,
@@ -1389,15 +1679,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  moodStripLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  moodChipsRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
+  moodStripLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  moodChipsRow: { flexDirection: 'row', gap: 6 },
   moodChip: {
     width: 34,
     height: 30,
@@ -1406,20 +1689,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moodChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  moodChipText: { fontSize: 12, fontWeight: '700' },
   photoPreviewBox: {
     borderRadius: 6,
     borderWidth: 2,
     overflow: 'hidden',
     position: 'relative',
   },
-  journalPhoto: {
-    width: '100%',
-    height: 180,
-  },
+  journalPhoto: { width: '100%', height: 180 },
   removePhotoBtn: {
     position: 'absolute',
     top: 8,
@@ -1431,11 +1708,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  journalTextArea: {
-    fontSize: 15,
-    lineHeight: 24,
-    minHeight: 160,
-  },
+  journalTextArea: { fontSize: 15, lineHeight: 24, minHeight: 160 },
   journalActionBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1443,11 +1716,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: 1,
   },
-  journalLeftActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  journalLeftActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconPixelBtn: {
     width: 36,
     height: 36,
@@ -1457,10 +1726,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  savedIndicator: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  savedIndicator: { fontSize: 11, fontWeight: '700' },
   submitBtn: {
     paddingHorizontal: 22,
     paddingVertical: 10,
@@ -1468,9 +1734,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderBottomWidth: 4,
   },
-  submitBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
+  submitBtnText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.6 },
 });

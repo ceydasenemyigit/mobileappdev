@@ -22,12 +22,89 @@ export const MOOD_OPTIONS: ReadonlyArray<{
 ] as const;
 
 /**
- * Shared note for an ISO calendar week (e.g., "2026-W48") stored in `weekly_notes`.
+ * Selectable pixel-art woodland companions.
  */
-export interface WeeklyNote {
+export type CompanionAvatar = 'cat' | 'rabbit' | 'frog' | 'dog' | 'lion';
+
+export const COMPANION_AVATARS: ReadonlyArray<{
+  id: CompanionAvatar;
+  label: string;
+  tagline: string;
+}> = [
+  { id: 'cat', label: 'Cat', tagline: 'Cozy Tabby' },
+  { id: 'rabbit', label: 'Rabbit', tagline: 'Meadow Bunny' },
+  { id: 'frog', label: 'Frog', tagline: 'Mossy Hopper' },
+  { id: 'dog', label: 'Dog', tagline: 'Loyal Pup' },
+  { id: 'lion', label: 'Lion', tagline: 'Golden Cub' },
+] as const;
+
+/**
+ * Individual note item tied to an ISO calendar week (e.g., "2026-W48").
+ */
+export interface WeeklyNoteItem {
+  id: number;
   week_key: string;
   content: string;
-  updated_at: string;
+  is_done: boolean;
+  created_at: string;
+}
+
+/**
+ * Recurring annual birthday entry stored in `birthdays`.
+ */
+export interface Birthday {
+  id: number;
+  person_name: string;
+  birth_month: number; // 1–12
+  birth_day: number; // 1–31
+  birth_year: number | null;
+  created_at: string;
+}
+
+export interface CreateBirthdayInput {
+  person_name: string;
+  birth_month: number;
+  birth_day: number;
+  birth_year?: number | null;
+}
+
+export interface UpdateBirthdayInput {
+  person_name?: string;
+  birth_month?: number;
+  birth_day?: number;
+  birth_year?: number | null;
+}
+
+/**
+ * Visited place archived in the Logbook (`places` table).
+ */
+export interface PlaceItem {
+  id: number;
+  name: string;
+  location: string;
+  visit_date: DateString;
+  rating: number; // 1–5
+  notes: string | null;
+  photo_uri: string | null;
+  created_at: string;
+}
+
+export interface CreatePlaceInput {
+  name: string;
+  location: string;
+  visit_date: DateString;
+  rating: number;
+  notes?: string | null;
+  photo_uri?: string | null;
+}
+
+export interface UpdatePlaceInput {
+  name?: string;
+  location?: string;
+  visit_date?: DateString;
+  rating?: number;
+  notes?: string | null;
+  photo_uri?: string | null;
 }
 
 export const ACHIEVEMENT_CATEGORIES = [
@@ -180,7 +257,7 @@ export interface MediaQuoteInput {
 }
 
 /**
- * Completed book, movie, or series archived on the Media Shelf.
+ * Completed book, movie, or series archived in the Logbook.
  */
 export interface MediaItem {
   id: number;
@@ -267,6 +344,7 @@ export interface YearInReviewStats {
   averageMood: number | null;
   booksRead: number;
   moviesAndSeriesWatched: number;
+  placesVisited: number;
   totalHabitCheckIns: number;
   topHabitStreak: TopHabitStreakSummary | null;
   quotesCount: number;

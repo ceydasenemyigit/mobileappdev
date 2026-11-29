@@ -18,7 +18,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Delete, Fingerprint, Lock, ScanFace, ShieldCheck } from 'lucide-react-native';
 
-import { PixelCat, PixelForestSilhouette } from '@/components/PixelArt';
+import { PixelCompanion, PixelForestSilhouette } from '@/components/PixelArt';
+import { useCompanion } from '@/context/CompanionContext';
 import { useAppTheme } from '@/theme';
 import {
   getLockSecurityConfig,
@@ -72,6 +73,7 @@ function PinPromptModal({
   onNoThanks,
 }: PinPromptModalProps) {
   const { colors, fontPixel } = useAppTheme();
+  const { avatar } = useCompanion();
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onRemindLater}>
@@ -95,7 +97,7 @@ function PinPromptModal({
           {/* Centered Pixel Cat + Dialog Card */}
           <View style={styles.promptCenterBlock}>
             <View style={styles.catPerchWrap}>
-              <PixelCat variant="sitting" size={76} />
+              <PixelCompanion avatar={avatar} variant="sitting" size={76} />
             </View>
 
             <View

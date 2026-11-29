@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,24 +9,46 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { BookOpen, Clapperboard, Film, Plus, Quote, Star, Tv } from 'lucide-react-native';
+import {
+  BookOpen,
+  Clapperboard,
+  Film,
+  MapPin,
+  Plus,
+  Quote,
+  Star,
+  Tv,
+} from 'lucide-react-native';
 
 import { MediaCover } from '@/components/MediaCover';
 import { MediaDetailModal } from '@/components/MediaDetailModal';
 import { MediaEditorModal } from '@/components/MediaEditorModal';
-import { PixelCat } from '@/components/PixelArt';
+import { PixelCompanion } from '@/components/PixelArt';
+import { PlaceDetailModal } from '@/components/PlaceDetailModal';
+import { PlaceEditorModal } from '@/components/PlaceEditorModal';
+import { useCompanion } from '@/context/CompanionContext';
 import {
   addMediaQuote,
   createMediaItem,
+  createPlace,
   deleteMediaItem,
   deleteMediaQuote,
+  deletePlace,
   getMediaItems,
+  getPlaces,
   updateMediaItem,
+  updatePlace,
 } from '@/db/database';
 import { useAppTheme } from '@/theme';
-import type { CreateMediaItemInput, MediaItem, MediaType } from '@/types';
+import type {
+  CreateMediaItemInput,
+  CreatePlaceInput,
+  MediaItem,
+  MediaType,
+  PlaceItem,
+} from '@/types';
 
-type ShelfSegment = 'book' | 'screen';
+type LogbookSegment = 'book' | 'screen' | 'places';
 
 function formatShortMonthYear(dateStr: string): string {
   const [year, month, day] = dateStr.split('-').map(Number);
@@ -36,57 +59,81 @@ function formatShortMonthYear(dateStr: string): string {
   return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
-export default function MediaShelfScreen() {
+export default function LogbookScreen() {
   const { colors, fontPixel } = useAppTheme();
+  const { avatar } = useCompanion();
 
-  const [segment, setSegment] = useState<ShelfSegment>('book');
+  const [segment, setSegment] = useState<LogbookSegment>('book');
   const [selectedYear, setSelectedYear] = useState<string>('All');
-  const [allItems, setAllItems] = useState<MediaItem[]>([]);
+  const [allMedia, setAllMedia] = useState<MediaItem[]>([]);
+  const [allPlaces, setAllPlaces] = useState<PlaceItem[]>([]);
 
-  const [editorVisible, setEditorVisible] = useState(false);
-  const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
-  const [detailItemId, setDetailItemId] = useState<number | null>(null);
+  // Media modals
+  const [mediaEditorVisible, setMediaEditorVisible] = useState(false);
+  const [editingMedia, setEditingMedia] = useState<MediaItem | null>(null);
+  const [detailMediaId, setDetailMediaId] = useState<number | null>(null);
 
-  const loadItems = useCallback(async () => {
-    const items = await getMediaItems('all');
-    setAllItems(items);
+  // Place modals
+  const [placeEditorVisible, setPlaceEditorVisible] = useState(false);
+  const [editingPlace, setEditingPlace] = useState<PlaceItem | null>(null);
+  const [detailPlaceId, setDetailPlaceId] = useState<number | null>(null);
+
+  const loadLogbookData = useCallback(async () => {
+    const [items, places] = await Promise.all([getMediaItems('all'), getPlaces()]);
+    setAllMedia(items);
+    setAllPlaces(places);
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadItems();
-    }, [loadItems])
+      loadLogbookData();
+    }, [loadLogbookData])
   );
 
-  const detailItem = useMemo(
-    () => allItems.find((item) => item.id === detailItemId) ?? null,
-    [allItems, detailItemId]
+  const detailMedia = useMemo(
+    () => allMedia.find((item) => item.id === detailMediaId) ?? null,
+    [allMedia, detailMediaId]
+  );
+
+  const detailPlace = useMemo(
+    () => allPlaces.find((p) => p.id === detailPlaceId) ?? null,
+    [allPlaces, detailPlaceId]
   );
 
   const booksCount = useMemo(
-    () => allItems.filter((item) => item.type === 'book').length,
-    [allItems]
+    () => allMedia.filter((item) => item.type === 'book').length,
+    [allMedia]
   );
   const screenCount = useMemo(
-    () => allItems.filter((item) => item.type === 'movie' || item.type === 'series').length,
-    [allItems]
+    () => allMedia.filter((item) => item.type === 'movie' || item.type === 'series').length,
+    [allMedia]
   );
+  const placesCount = allPlaces.length;
 
   const yearOptions = useMemo(() => {
     const currentYear = new Date().getFullYear();
     const yearSet = new Set<string>([String(currentYear), String(currentYear - 1)]);
-    for (const item of allItems) {
+    for (const item of allMedia) {
       const yr = item.completed_date.slice(0, 4);
+      if (/^\d{4}$/.test(yr)) {
+        yearSet.add(yr);
+      }
+    }
+    for (const place of allPlaces) {
+      const yr = place.visit_date.slice(0, 4);
       if (/^\d{4}$/.test(yr)) {
         yearSet.add(yr);
       }
     }
     const sortedYears = Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
     return ['All', ...sortedYears];
-  }, [allItems]);
+  }, [allMedia, allPlaces]);
 
-  const filteredItems = useMemo(() => {
-    return allItems.filter((item) => {
+  const filteredMedia = useMemo(() => {
+    if (segment === 'places') {
+      return [];
+    }
+    return allMedia.filter((item) => {
       const matchesSegment =
         segment === 'book'
           ? item.type === 'book'
@@ -99,33 +146,43 @@ export default function MediaShelfScreen() {
       }
       return item.completed_date.startsWith(`${selectedYear}-`);
     });
-  }, [allItems, segment, selectedYear]);
+  }, [allMedia, segment, selectedYear]);
+
+  const filteredPlaces = useMemo(() => {
+    if (segment !== 'places') {
+      return [];
+    }
+    if (selectedYear === 'All') {
+      return allPlaces;
+    }
+    return allPlaces.filter((p) => p.visit_date.startsWith(`${selectedYear}-`));
+  }, [allPlaces, segment, selectedYear]);
 
   const handleOpenAdd = () => {
-    setEditingItem(null);
-    setEditorVisible(true);
+    if (segment === 'places') {
+      setEditingPlace(null);
+      setPlaceEditorVisible(true);
+    } else {
+      setEditingMedia(null);
+      setMediaEditorVisible(true);
+    }
   };
 
-  const handleOpenEdit = (item: MediaItem) => {
-    setEditingItem(item);
-    setEditorVisible(true);
-  };
-
-  const handleSaveItem = async (input: CreateMediaItemInput, editingId?: number) => {
+  const handleSaveMedia = async (input: CreateMediaItemInput, editingId?: number) => {
     if (editingId !== undefined) {
       await updateMediaItem(editingId, input);
     } else {
       await createMediaItem(input);
     }
-    await loadItems();
+    await loadLogbookData();
   };
 
-  const handleDeleteItem = async (id: number) => {
-    if (detailItemId === id) {
-      setDetailItemId(null);
+  const handleDeleteMedia = async (id: number) => {
+    if (detailMediaId === id) {
+      setDetailMediaId(null);
     }
     await deleteMediaItem(id);
-    await loadItems();
+    await loadLogbookData();
   };
 
   const handleAddInlineQuote = async (
@@ -134,12 +191,29 @@ export default function MediaShelfScreen() {
     pageNumber?: string | null
   ) => {
     await addMediaQuote(mediaId, quoteText, pageNumber);
-    await loadItems();
+    await loadLogbookData();
   };
 
   const handleDeleteInlineQuote = async (quoteId: number, mediaId: number) => {
     await deleteMediaQuote(quoteId, mediaId);
-    await loadItems();
+    await loadLogbookData();
+  };
+
+  const handleSavePlace = async (input: CreatePlaceInput, editingId?: number) => {
+    if (editingId !== undefined) {
+      await updatePlace(editingId, input);
+    } else {
+      await createPlace(input);
+    }
+    await loadLogbookData();
+  };
+
+  const handleDeletePlace = async (id: number) => {
+    if (detailPlaceId === id) {
+      setDetailPlaceId(null);
+    }
+    await deletePlace(id);
+    await loadLogbookData();
   };
 
   const defaultMediaType: MediaType = segment === 'book' ? 'book' : 'movie';
@@ -166,7 +240,7 @@ export default function MediaShelfScreen() {
               LIFE ARCHIVE
             </Text>
             <Text style={[styles.title, { color: colors.textOnLight, fontFamily: fontPixel }]}>
-              MEDIA SHELF
+              LOGBOOK
             </Text>
           </View>
 
@@ -180,18 +254,17 @@ export default function MediaShelfScreen() {
                 opacity: pressed ? 0.85 : 1,
               },
             ]}
-            accessibilityLabel="Add book or movie"
+            accessibilityLabel="Add logbook entry"
           >
             <Plus size={20} color="#FFFFFF" strokeWidth={2.6} />
           </Pressable>
         </View>
 
         <Text style={[styles.subtitle, { color: colors.textSecondary, fontFamily: fontPixel }]}>
-          {booksCount} {booksCount === 1 ? 'BOOK' : 'BOOKS'} · {screenCount}{' '}
-          {screenCount === 1 ? 'FILM & SERIES' : 'FILMS & SERIES'}
+          {booksCount} BOOKS · {screenCount} SCREEN · {placesCount} PLACES
         </Text>
 
-        {/* Retro Segmented Control */}
+        {/* 3-Category Segmented Control: Books | Movies & Series | Places */}
         <View
           style={[
             styles.segmentedBar,
@@ -210,11 +283,12 @@ export default function MediaShelfScreen() {
             ]}
           >
             <BookOpen
-              size={14}
+              size={13}
               color={segment === 'book' ? colors.textOnLight : colors.textSecondary}
               strokeWidth={2.2}
             />
             <Text
+              numberOfLines={1}
               style={[
                 styles.segmentText,
                 {
@@ -223,7 +297,7 @@ export default function MediaShelfScreen() {
                 },
               ]}
             >
-              Books Read
+              Books
             </Text>
           </Pressable>
 
@@ -239,11 +313,12 @@ export default function MediaShelfScreen() {
             ]}
           >
             <Film
-              size={14}
+              size={13}
               color={segment === 'screen' ? colors.textOnLight : colors.textSecondary}
               strokeWidth={2.2}
             />
             <Text
+              numberOfLines={1}
               style={[
                 styles.segmentText,
                 {
@@ -252,7 +327,37 @@ export default function MediaShelfScreen() {
                 },
               ]}
             >
-              Movies & Series
+              Movies/TV
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setSegment('places')}
+            style={[
+              styles.segmentBtn,
+              segment === 'places' && {
+                backgroundColor: colors.surfaceLight,
+                borderColor: colors.pixelBorder,
+                borderWidth: 2,
+              },
+            ]}
+          >
+            <MapPin
+              size={13}
+              color={segment === 'places' ? colors.textOnLight : colors.textSecondary}
+              strokeWidth={2.2}
+            />
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.segmentText,
+                {
+                  color: segment === 'places' ? colors.textOnLight : colors.textSecondary,
+                  fontFamily: fontPixel,
+                },
+              ]}
+            >
+              Places
             </Text>
           </Pressable>
         </View>
@@ -293,10 +398,136 @@ export default function MediaShelfScreen() {
           })}
         </ScrollView>
 
-        {/* 2-Column Retro Grid */}
-        {filteredItems.length > 0 ? (
+        {/* PLACES GRID */}
+        {segment === 'places' ? (
+          filteredPlaces.length > 0 ? (
+            <View style={styles.grid}>
+              {filteredPlaces.map((place) => (
+                <Pressable
+                  key={place.id}
+                  onPress={() => setDetailPlaceId(place.id)}
+                  style={({ pressed }) => [
+                    styles.mediaCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.pixelBorder,
+                      opacity: pressed ? 0.9 : 1,
+                    },
+                  ]}
+                >
+                  <View style={[styles.coverFrame, { borderColor: colors.pixelBorder }]}>
+                    {place.photo_uri ? (
+                      <Image
+                        source={{ uri: place.photo_uri }}
+                        style={styles.placeCardPhoto}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          styles.placePlaceholder,
+                          { backgroundColor: colors.surfaceElevated },
+                        ]}
+                      >
+                        <MapPin size={28} color={colors.accent} strokeWidth={2} />
+                        <Text
+                          numberOfLines={2}
+                          style={[
+                            styles.placePlaceholderText,
+                            { color: colors.surfaceLight, fontFamily: fontPixel },
+                          ]}
+                        >
+                          {place.location}
+                        </Text>
+                      </View>
+                    )}
+
+                    <View
+                      style={[
+                        styles.iconOnlyBadge,
+                        { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+                      ]}
+                    >
+                      <MapPin size={12} color="#FFFFFF" strokeWidth={2.4} />
+                    </View>
+                  </View>
+
+                  <View style={styles.cardMeta}>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        styles.cardTitle,
+                        { color: colors.textPrimary, fontFamily: fontPixel },
+                      ]}
+                    >
+                      {place.name}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.cardCreator, { color: colors.textSecondary }]}
+                    >
+                      {place.location}
+                    </Text>
+
+                    <View style={styles.cardFooterRow}>
+                      <View style={styles.starsCluster}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            size={11}
+                            color={n <= place.rating ? colors.accentGold : colors.textMuted}
+                            fill={n <= place.rating ? colors.accentGold : 'transparent'}
+                          />
+                        ))}
+                      </View>
+                      <Text
+                        style={[
+                          styles.cardDate,
+                          { color: colors.textSecondary, fontFamily: fontPixel },
+                        ]}
+                      >
+                        {formatShortMonthYear(place.visit_date)}
+                      </Text>
+                    </View>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+              ]}
+            >
+              <PixelCompanion avatar={avatar} variant="sitting" size={64} />
+              <Text
+                style={[styles.emptyTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
+              >
+                {selectedYear !== 'All' ? `NO PLACES IN ${selectedYear}` : 'NO PLACES LOGGED'}
+              </Text>
+              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+                Pin memorable cafes, parks, and cities you’ve explored with photos and ratings.
+              </Text>
+
+              <Pressable
+                onPress={handleOpenAdd}
+                style={[
+                  styles.emptyCtaBtn,
+                  { backgroundColor: colors.primary, borderColor: colors.pixelBorder },
+                ]}
+              >
+                <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
+                <Text style={[styles.emptyCtaText, { color: '#FFFFFF', fontFamily: fontPixel }]}>
+                  Log a Place
+                </Text>
+              </Pressable>
+            </View>
+          )
+        ) : /* BOOKS & MOVIES/SERIES GRID */
+        filteredMedia.length > 0 ? (
           <View style={styles.grid}>
-            {filteredItems.map((item) => {
+            {filteredMedia.map((item) => {
               const isMovie = item.type === 'movie';
               const isSeries = item.type === 'series';
               const quoteCount = item.quotes.length;
@@ -304,7 +535,7 @@ export default function MediaShelfScreen() {
               return (
                 <Pressable
                   key={item.id}
-                  onPress={() => setDetailItemId(item.id)}
+                  onPress={() => setDetailMediaId(item.id)}
                   style={({ pressed }) => [
                     styles.mediaCard,
                     {
@@ -323,33 +554,23 @@ export default function MediaShelfScreen() {
                       height={164}
                     />
 
-                    {/* Distinct Movie vs. Series Pixel Badge */}
+                    {/* Clean Icon-Only Movie (Clapperboard) vs Series (Tv) Pixel Badge */}
                     {isMovie || isSeries ? (
                       <View
                         style={[
-                          styles.mediaTypeBadge,
+                          styles.iconOnlyBadge,
                           {
                             backgroundColor: isSeries ? colors.accentGold : colors.primary,
                             borderColor: colors.pixelBorder,
                           },
                         ]}
+                        accessibilityLabel={isSeries ? 'Series' : 'Movie'}
                       >
                         {isSeries ? (
-                          <Tv size={10} color="#111611" strokeWidth={2.5} />
+                          <Tv size={13} color="#111611" strokeWidth={2.4} />
                         ) : (
-                          <Clapperboard size={10} color="#FFFFFF" strokeWidth={2.5} />
+                          <Clapperboard size={13} color="#FFFFFF" strokeWidth={2.4} />
                         )}
-                        <Text
-                          style={[
-                            styles.mediaTypeBadgeText,
-                            {
-                              color: isSeries ? '#111611' : '#FFFFFF',
-                              fontFamily: fontPixel,
-                            },
-                          ]}
-                        >
-                          {isSeries ? 'SERIES' : 'MOVIE'}
-                        </Text>
                       </View>
                     ) : null}
 
@@ -425,7 +646,7 @@ export default function MediaShelfScreen() {
               { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
             ]}
           >
-            <PixelCat variant="sitting" size={64} />
+            <PixelCompanion avatar={avatar} variant="sitting" size={64} />
             <Text
               style={[styles.emptyTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
             >
@@ -458,21 +679,42 @@ export default function MediaShelfScreen() {
       </ScrollView>
 
       <MediaDetailModal
-        item={detailItem}
-        onClose={() => setDetailItemId(null)}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeleteItem}
+        item={detailMedia}
+        onClose={() => setDetailMediaId(null)}
+        onEdit={(item) => {
+          setEditingMedia(item);
+          setMediaEditorVisible(true);
+        }}
+        onDelete={handleDeleteMedia}
         onAddQuote={handleAddInlineQuote}
         onDeleteQuote={handleDeleteInlineQuote}
       />
 
       <MediaEditorModal
-        visible={editorVisible}
+        visible={mediaEditorVisible}
         defaultType={defaultMediaType}
-        existingItem={editingItem}
-        onClose={() => setEditorVisible(false)}
-        onSave={handleSaveItem}
-        onDelete={handleDeleteItem}
+        existingItem={editingMedia}
+        onClose={() => setMediaEditorVisible(false)}
+        onSave={handleSaveMedia}
+        onDelete={handleDeleteMedia}
+      />
+
+      <PlaceDetailModal
+        place={detailPlace}
+        onClose={() => setDetailPlaceId(null)}
+        onEdit={(place) => {
+          setEditingPlace(place);
+          setPlaceEditorVisible(true);
+        }}
+        onDelete={handleDeletePlace}
+      />
+
+      <PlaceEditorModal
+        visible={placeEditorVisible}
+        existingPlace={editingPlace}
+        onClose={() => setPlaceEditorVisible(false)}
+        onSave={handleSavePlace}
+        onDelete={handleDeletePlace}
       />
     </SafeAreaView>
   );
@@ -517,11 +759,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: 5,
     paddingVertical: 9,
     borderRadius: 5,
   },
-  segmentText: { fontSize: 12, fontWeight: '700' },
+  segmentText: { fontSize: 11, fontWeight: '700' },
   yearRow: { gap: 8, paddingRight: 8 },
   yearChip: {
     paddingHorizontal: 14,
@@ -551,22 +793,33 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     overflow: 'hidden',
   },
-  mediaTypeBadge: {
+  placeCardPhoto: {
+    width: '100%',
+    height: 150,
+  },
+  placePlaceholder: {
+    width: '100%',
+    height: 150,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    gap: 8,
+  },
+  placePlaceholderText: {
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  iconOnlyBadge: {
     position: 'absolute',
     top: 6,
     left: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
+    width: 26,
+    height: 26,
+    borderRadius: 5,
     borderWidth: 1.5,
-  },
-  mediaTypeBadgeText: {
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quoteBadge: {
     position: 'absolute',
@@ -581,10 +834,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     justifyContent: 'center',
   },
-  quoteCountText: {
-    fontSize: 9,
-    fontWeight: '700',
-  },
+  quoteCountText: { fontSize: 9, fontWeight: '700' },
   cardMeta: { gap: 3 },
   cardTitle: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
   cardCreator: { fontSize: 11, marginBottom: 4 },

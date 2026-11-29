@@ -57,9 +57,9 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="shelf"
+        name="logbook"
         options={{
-          title: 'Shelf',
+          title: 'Logbook',
           tabBarIcon: ({ color, size }) => (
             <BookOpen color={color} size={size - 2} strokeWidth={2.2} />
           ),

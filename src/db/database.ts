@@ -4,10 +4,14 @@ import * as SQLite from 'expo-sqlite';
 import type {
   Achievement,
   AchievementCategory,
+  Birthday,
   CalendarDaySummary,
+  CompanionAvatar,
   CreateAchievementInput,
+  CreateBirthdayInput,
   CreateHabitInput,
   CreateMediaItemInput,
+  CreatePlaceInput,
   CreateTodoInput,
   DailyQuote,
   DateString,
@@ -21,19 +25,22 @@ import type {
   MediaShelfFilter,
   MediaType,
   MoodRating,
+  PlaceItem,
   TodoItem,
   TopHabitStreakSummary,
   UpdateAchievementInput,
+  UpdateBirthdayInput,
   UpdateHabitInput,
   UpdateMediaItemInput,
+  UpdatePlaceInput,
   UpdateTodoInput,
   UpsertJournalEntryInput,
-  WeeklyNote,
+  WeeklyNoteItem,
   YearInReviewStats,
 } from '@/types';
 
 const DATABASE_NAME = 'dailydiary.db';
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let initPromise: Promise<void> | null = null;
@@ -41,6 +48,34 @@ let initPromise: Promise<void> | null = null;
 // ---------------------------------------------------------------------------
 // Raw SQLite Row Shapes
 // ---------------------------------------------------------------------------
+
+interface WeeklyNoteRow {
+  id: number;
+  week_key: string;
+  content: string;
+  is_done: number;
+  created_at: string;
+}
+
+interface BirthdayRow {
+  id: number;
+  person_name: string;
+  birth_month: number;
+  birth_day: number;
+  birth_year: number | null;
+  created_at: string;
+}
+
+interface PlaceRow {
+  id: number;
+  name: string;
+  location: string;
+  visit_date: string;
+  rating: number;
+  notes: string | null;
+  photo_uri: string | null;
+  created_at: string;
+}
 
 interface JournalEntryRow {
   id: number;
@@ -233,6 +268,40 @@ export function calculateHabitStreaks(
 // Row Mappers
 // ---------------------------------------------------------------------------
 
+function mapWeeklyNote(row: WeeklyNoteRow): WeeklyNoteItem {
+  return {
+    id: row.id,
+    week_key: row.week_key,
+    content: row.content,
+    is_done: row.is_done === 1,
+    created_at: row.created_at,
+  };
+}
+
+function mapBirthday(row: BirthdayRow): Birthday {
+  return {
+    id: row.id,
+    person_name: row.person_name,
+    birth_month: row.birth_month,
+    birth_day: row.birth_day,
+    birth_year: row.birth_year,
+    created_at: row.created_at,
+  };
+}
+
+function mapPlace(row: PlaceRow): PlaceItem {
+  return {
+    id: row.id,
+    name: row.name,
+    location: row.location,
+    visit_date: row.visit_date,
+    rating: row.rating,
+    notes: row.notes,
+    photo_uri: row.photo_uri,
+    created_at: row.created_at,
+  };
+}
+
 function mapJournalEntry(row: JournalEntryRow): JournalEntry {
   return {
     id: row.id,
@@ -337,10 +406,29 @@ export function initDatabase(): Promise<void> {
       await db.execAsync(`
         PRAGMA foreign_keys = ON;
 
-        CREATE TABLE IF NOT EXISTS weekly_notes (
-          week_key TEXT PRIMARY KEY,
-          content TEXT NOT NULL,
-          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS birthdays (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          person_name TEXT NOT NULL,
+          birth_month INTEGER NOT NULL CHECK (birth_month BETWEEN 1 AND 12),
+          birth_day INTEGER NOT NULL CHECK (birth_day BETWEEN 1 AND 31),
+          birth_year INTEGER,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS places (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          location TEXT NOT NULL,
+          visit_date TEXT NOT NULL,
+          rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+          notes TEXT,
+          photo_uri TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
 
         CREATE TABLE IF NOT EXISTS journal_entries (
@@ -420,6 +508,8 @@ export function initDatabase(): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_media_items_completed_date ON media_items (completed_date);
         CREATE INDEX IF NOT EXISTS idx_media_items_type ON media_items (type);
         CREATE INDEX IF NOT EXISTS idx_media_quotes_media_id ON media_quotes (media_id);
+        CREATE INDEX IF NOT EXISTS idx_birthdays_month_day ON birthdays (birth_month, birth_day);
+        CREATE INDEX IF NOT EXISTS idx_places_visit_date ON places (visit_date);
 
         INSERT INTO media_quotes (media_id, quote_text, page_number)
         SELECT m.id, TRIM(m.favorite_quote), NULL
@@ -429,9 +519,47 @@ export function initDatabase(): Promise<void> {
           AND NOT EXISTS (
             SELECT 1 FROM media_quotes q WHERE q.media_id = m.id
           );
-
-        PRAGMA user_version = ${SCHEMA_VERSION};
       `);
+
+      // Safe migration for `weekly_notes` from single-note-per-week to multi-note-per-week
+      const weeklyCols = await db.getAllAsync<{ name: string }>(
+        `PRAGMA table_info(weekly_notes)`
+      );
+      if (weeklyCols.length === 0) {
+        await db.execAsync(`
+          CREATE TABLE IF NOT EXISTS weekly_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            week_key TEXT NOT NULL,
+            content TEXT NOT NULL,
+            is_done INTEGER NOT NULL DEFAULT 0 CHECK (is_done IN (0, 1)),
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+          );
+          CREATE INDEX IF NOT EXISTS idx_weekly_notes_week_key ON weekly_notes (week_key);
+        `);
+      } else if (!weeklyCols.some((c) => c.name === 'id')) {
+        await db.execAsync(`
+          CREATE TABLE weekly_notes_v2 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            week_key TEXT NOT NULL,
+            content TEXT NOT NULL,
+            is_done INTEGER NOT NULL DEFAULT 0 CHECK (is_done IN (0, 1)),
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+          );
+          INSERT INTO weekly_notes_v2 (week_key, content, is_done, created_at)
+          SELECT week_key, TRIM(content), 0, updated_at
+          FROM weekly_notes
+          WHERE content IS NOT NULL AND TRIM(content) != '';
+          DROP TABLE weekly_notes;
+          ALTER TABLE weekly_notes_v2 RENAME TO weekly_notes;
+          CREATE INDEX IF NOT EXISTS idx_weekly_notes_week_key ON weekly_notes (week_key);
+        `);
+      } else {
+        await db.execAsync(`
+          CREATE INDEX IF NOT EXISTS idx_weekly_notes_week_key ON weekly_notes (week_key);
+        `);
+      }
+
+      await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
     })().catch((error) => {
       initPromise = null;
       throw error;
@@ -447,45 +575,233 @@ async function getReadyDb(): Promise<SQLite.SQLiteDatabase> {
 }
 
 // ---------------------------------------------------------------------------
-// Weekly Notes CRUD (`weekly_notes`)
+// App Settings & Companion Avatar (`app_settings`)
 // ---------------------------------------------------------------------------
 
-export async function getWeeklyNote(weekKey: string): Promise<WeeklyNote | null> {
+const VALID_AVATARS: ReadonlySet<string> = new Set(['cat', 'rabbit', 'frog', 'dog', 'lion']);
+
+export async function getCompanionAvatar(): Promise<CompanionAvatar> {
   const db = await getReadyDb();
-  const row = await db.getFirstAsync<WeeklyNote>(
-    `SELECT week_key, content, updated_at FROM weekly_notes WHERE week_key = ?`,
-    [weekKey]
+  const row = await db.getFirstAsync<{ value: string }>(
+    `SELECT value FROM app_settings WHERE key = 'companion_avatar'`
   );
-  return row ?? null;
+  if (row && VALID_AVATARS.has(row.value)) {
+    return row.value as CompanionAvatar;
+  }
+  return 'cat';
 }
 
-export async function upsertWeeklyNote(weekKey: string, content: string): Promise<WeeklyNote> {
+export async function setCompanionAvatar(avatar: CompanionAvatar): Promise<void> {
   const db = await getReadyDb();
-  const cleanContent = content.trim();
+  await db.runAsync(
+    `INSERT INTO app_settings (key, value) VALUES ('companion_avatar', ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [avatar]
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Birthdays CRUD (`birthdays`)
+// ---------------------------------------------------------------------------
+
+export async function getBirthdays(): Promise<Birthday[]> {
+  const db = await getReadyDb();
+  const rows = await db.getAllAsync<BirthdayRow>(
+    `SELECT * FROM birthdays ORDER BY birth_month ASC, birth_day ASC, person_name COLLATE NOCASE ASC`
+  );
+  return rows.map(mapBirthday);
+}
+
+export async function createBirthday(input: CreateBirthdayInput): Promise<Birthday> {
+  const db = await getReadyDb();
+  const result = await db.runAsync(
+    `INSERT INTO birthdays (person_name, birth_month, birth_day, birth_year)
+     VALUES (?, ?, ?, ?)`,
+    [
+      input.person_name.trim(),
+      input.birth_month,
+      input.birth_day,
+      input.birth_year ?? null,
+    ]
+  );
+
+  const created = await db.getFirstAsync<BirthdayRow>(`SELECT * FROM birthdays WHERE id = ?`, [
+    result.lastInsertRowId,
+  ]);
+  if (!created) {
+    throw new Error('Failed to retrieve newly created birthday.');
+  }
+  return mapBirthday(created);
+}
+
+export async function updateBirthday(
+  id: number,
+  input: UpdateBirthdayInput
+): Promise<Birthday | null> {
+  const db = await getReadyDb();
+  const existing = await db.getFirstAsync<BirthdayRow>(`SELECT * FROM birthdays WHERE id = ?`, [
+    id,
+  ]);
+  if (!existing) {
+    return null;
+  }
+
+  const nextName =
+    input.person_name !== undefined ? input.person_name.trim() : existing.person_name;
+  const nextMonth = input.birth_month ?? existing.birth_month;
+  const nextDay = input.birth_day ?? existing.birth_day;
+  const nextYear = input.birth_year !== undefined ? input.birth_year : existing.birth_year;
 
   await db.runAsync(
-    `INSERT INTO weekly_notes (week_key, content, updated_at)
-     VALUES (?, ?, datetime('now'))
-     ON CONFLICT(week_key) DO UPDATE SET
-       content = excluded.content,
-       updated_at = datetime('now')`,
-    [weekKey, cleanContent]
+    `UPDATE birthdays SET person_name = ?, birth_month = ?, birth_day = ?, birth_year = ? WHERE id = ?`,
+    [nextName, nextMonth, nextDay, nextYear, id]
   );
 
-  const saved = await db.getFirstAsync<WeeklyNote>(
-    `SELECT week_key, content, updated_at FROM weekly_notes WHERE week_key = ?`,
-    [weekKey]
-  );
-
-  if (!saved) {
-    throw new Error('Failed to retrieve saved weekly note.');
-  }
-  return saved;
+  const updated = await db.getFirstAsync<BirthdayRow>(`SELECT * FROM birthdays WHERE id = ?`, [id]);
+  return updated ? mapBirthday(updated) : null;
 }
 
-export async function deleteWeeklyNote(weekKey: string): Promise<void> {
+export async function deleteBirthday(id: number): Promise<void> {
   const db = await getReadyDb();
-  await db.runAsync(`DELETE FROM weekly_notes WHERE week_key = ?`, [weekKey]);
+  await db.runAsync(`DELETE FROM birthdays WHERE id = ?`, [id]);
+}
+
+// ---------------------------------------------------------------------------
+// Places Logbook CRUD (`places`)
+// ---------------------------------------------------------------------------
+
+export async function getPlaces(): Promise<PlaceItem[]> {
+  const db = await getReadyDb();
+  const rows = await db.getAllAsync<PlaceRow>(
+    `SELECT * FROM places ORDER BY visit_date DESC, id DESC`
+  );
+  return rows.map(mapPlace);
+}
+
+export async function createPlace(input: CreatePlaceInput): Promise<PlaceItem> {
+  const db = await getReadyDb();
+  const clampedRating = Math.min(5, Math.max(1, Math.round(input.rating)));
+
+  const result = await db.runAsync(
+    `INSERT INTO places (name, location, visit_date, rating, notes, photo_uri)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      input.name.trim(),
+      input.location.trim(),
+      input.visit_date,
+      clampedRating,
+      input.notes?.trim() ? input.notes.trim() : null,
+      input.photo_uri ?? null,
+    ]
+  );
+
+  const created = await db.getFirstAsync<PlaceRow>(`SELECT * FROM places WHERE id = ?`, [
+    result.lastInsertRowId,
+  ]);
+  if (!created) {
+    throw new Error('Failed to retrieve newly created place.');
+  }
+  return mapPlace(created);
+}
+
+export async function updatePlace(id: number, input: UpdatePlaceInput): Promise<PlaceItem | null> {
+  const db = await getReadyDb();
+  const existing = await db.getFirstAsync<PlaceRow>(`SELECT * FROM places WHERE id = ?`, [id]);
+  if (!existing) {
+    return null;
+  }
+
+  const nextName = input.name !== undefined ? input.name.trim() : existing.name;
+  const nextLocation = input.location !== undefined ? input.location.trim() : existing.location;
+  const nextDate = input.visit_date ?? existing.visit_date;
+  const nextRating =
+    input.rating !== undefined ? Math.min(5, Math.max(1, Math.round(input.rating))) : existing.rating;
+  const nextNotes =
+    input.notes !== undefined
+      ? input.notes?.trim()
+        ? input.notes.trim()
+        : null
+      : existing.notes;
+  const nextPhoto = input.photo_uri !== undefined ? input.photo_uri : existing.photo_uri;
+
+  await db.runAsync(
+    `UPDATE places SET name = ?, location = ?, visit_date = ?, rating = ?, notes = ?, photo_uri = ? WHERE id = ?`,
+    [nextName, nextLocation, nextDate, nextRating, nextNotes, nextPhoto, id]
+  );
+
+  const updated = await db.getFirstAsync<PlaceRow>(`SELECT * FROM places WHERE id = ?`, [id]);
+  return updated ? mapPlace(updated) : null;
+}
+
+export async function deletePlace(id: number): Promise<void> {
+  const db = await getReadyDb();
+  await db.runAsync(`DELETE FROM places WHERE id = ?`, [id]);
+}
+
+// ---------------------------------------------------------------------------
+// Multi-Item Weekly Notes CRUD (`weekly_notes`)
+// ---------------------------------------------------------------------------
+
+export async function getWeeklyNotesByWeek(weekKey: string): Promise<WeeklyNoteItem[]> {
+  const db = await getReadyDb();
+  const rows = await db.getAllAsync<WeeklyNoteRow>(
+    `SELECT * FROM weekly_notes WHERE week_key = ? ORDER BY is_done ASC, created_at ASC, id ASC`,
+    [weekKey]
+  );
+  return rows.map(mapWeeklyNote);
+}
+
+export async function createWeeklyNote(weekKey: string, content: string): Promise<WeeklyNoteItem> {
+  const db = await getReadyDb();
+  const result = await db.runAsync(
+    `INSERT INTO weekly_notes (week_key, content, is_done) VALUES (?, ?, 0)`,
+    [weekKey, content.trim()]
+  );
+
+  const created = await db.getFirstAsync<WeeklyNoteRow>(
+    `SELECT * FROM weekly_notes WHERE id = ?`,
+    [result.lastInsertRowId]
+  );
+  if (!created) {
+    throw new Error('Failed to retrieve newly created weekly note.');
+  }
+  return mapWeeklyNote(created);
+}
+
+export async function toggleWeeklyNote(id: number): Promise<WeeklyNoteItem | null> {
+  const db = await getReadyDb();
+  const existing = await db.getFirstAsync<WeeklyNoteRow>(
+    `SELECT * FROM weekly_notes WHERE id = ?`,
+    [id]
+  );
+  if (!existing) {
+    return null;
+  }
+  const nextDone = existing.is_done === 1 ? 0 : 1;
+  await db.runAsync(`UPDATE weekly_notes SET is_done = ? WHERE id = ?`, [nextDone, id]);
+  const updated = await db.getFirstAsync<WeeklyNoteRow>(
+    `SELECT * FROM weekly_notes WHERE id = ?`,
+    [id]
+  );
+  return updated ? mapWeeklyNote(updated) : null;
+}
+
+export async function updateWeeklyNote(
+  id: number,
+  content: string
+): Promise<WeeklyNoteItem | null> {
+  const db = await getReadyDb();
+  await db.runAsync(`UPDATE weekly_notes SET content = ? WHERE id = ?`, [content.trim(), id]);
+  const updated = await db.getFirstAsync<WeeklyNoteRow>(
+    `SELECT * FROM weekly_notes WHERE id = ?`,
+    [id]
+  );
+  return updated ? mapWeeklyNote(updated) : null;
+}
+
+export async function deleteWeeklyNote(id: number): Promise<void> {
+  const db = await getReadyDb();
+  await db.runAsync(`DELETE FROM weekly_notes WHERE id = ?`, [id]);
 }
 
 // ---------------------------------------------------------------------------
@@ -1283,6 +1599,7 @@ export async function getYearInReviewStats(
     achievementSummary,
     categoryRows,
     mediaCounts,
+    placesCountRow,
     habitCheckInRow,
     quoteCountRow,
     habits,
@@ -1306,6 +1623,10 @@ export async function getYearInReviewStats(
     ),
     db.getAllAsync<{ type: string; count: number }>(
       `SELECT type, COUNT(*) as count FROM media_items WHERE completed_date LIKE ? GROUP BY type`,
+      [yearPrefix]
+    ),
+    db.getFirstAsync<{ total: number }>(
+      `SELECT COUNT(*) as total FROM places WHERE visit_date LIKE ?`,
       [yearPrefix]
     ),
     db.getFirstAsync<{ total: number }>(
@@ -1374,6 +1695,7 @@ export async function getYearInReviewStats(
     averageMood: moodSource != null ? Math.round(moodSource * 10) / 10 : null,
     booksRead,
     moviesAndSeriesWatched,
+    placesVisited: placesCountRow?.total ?? 0,
     totalHabitCheckIns: habitCheckInRow?.total ?? 0,
     topHabitStreak,
     quotesCount: quoteCountRow?.total ?? 0,
@@ -1397,6 +1719,8 @@ export async function getAvailableActivityYears(): Promise<number[]> {
     SELECT substr(date, 1, 4) as yr FROM habit_logs
     UNION
     SELECT substr(completed_date, 1, 4) as yr FROM media_items
+    UNION
+    SELECT substr(visit_date, 1, 4) as yr FROM places
   `);
 
   for (const row of rows) {

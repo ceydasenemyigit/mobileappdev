@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  LayoutAnimation,
   Platform,
   Pressable,
   ScrollView,
@@ -16,9 +17,11 @@ import { Calendar, type DateData } from 'react-native-calendars';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import {
+  BookOpen,
   Check,
   CheckSquare,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   ImagePlus,
   Pencil,
@@ -116,7 +119,8 @@ export default function HomeScreen() {
   const [tasksAdding, setTasksAdding] = useState(false);
   const [newTodoText, setNewTodoText] = useState('');
 
-  // Inline Pixel Forest Journal Card
+  // Inline Pixel Forest Journal Card (expanded by default, collapsible anytime)
+  const [isJournalExpanded, setIsJournalExpanded] = useState(true);
   const [journalEntry, setJournalEntry] = useState<JournalEntry | null>(null);
   const [entryTitle, setEntryTitle] = useState('');
   const [entryContent, setEntryContent] = useState('');
@@ -415,6 +419,47 @@ export default function HomeScreen() {
 
   const completedTodosCount = todos.filter((t) => t.is_completed).length;
   const isViewingToday = selectedDate === today;
+
+  const hasUnsavedJournalChanges = useMemo(() => {
+    const savedTitle = journalEntry?.title ?? '';
+    const savedContent = journalEntry?.content ?? '';
+    const savedMood = journalEntry?.mood ?? 4;
+    const savedPhoto = journalEntry?.photo_uri ?? null;
+    if (!journalEntry) {
+      return Boolean(entryTitle.trim() || entryContent.trim() || entryPhotoUri);
+    }
+    return (
+      entryTitle !== savedTitle ||
+      entryContent !== savedContent ||
+      entryMood !== savedMood ||
+      entryPhotoUri !== savedPhoto
+    );
+  }, [entryContent, entryMood, entryPhotoUri, entryTitle, journalEntry]);
+
+  const journalStatusLabel = hasUnsavedJournalChanges
+    ? 'Draft'
+    : journalEntry
+      ? 'Saved'
+      : 'Empty';
+
+  const journalPreviewText = useMemo(() => {
+    const title = entryTitle.trim();
+    if (title) {
+      return title;
+    }
+    const content = entryContent.trim().replace(/\s+/g, ' ');
+    if (content) {
+      return content;
+    }
+    return null;
+  }, [entryContent, entryTitle]);
+
+  const handleToggleJournal = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setIsJournalExpanded((prev) => !prev);
+  }, []);
 
   return (
     <SafeAreaView
@@ -1213,14 +1258,9 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* Daily Journal Card — Selected Pixel Companion Sitting on Top */}
+          {/* Daily Journal Card — Collapsible with Pixel Companion Sitting on Top */}
           <View style={styles.journalSectionWrap}>
             <View style={styles.journalCatHeader}>
-              <Text
-                style={[styles.sectionTitle, { color: colors.surfaceLight, fontFamily: fontPixel }]}
-              >
-                DAILY JOURNAL
-              </Text>
               <Pressable
                 onPress={() => setCompanionPickerVisible(true)}
                 style={styles.catPerchRight}
@@ -1230,175 +1270,273 @@ export default function HomeScreen() {
               </Pressable>
             </View>
 
-            <View
+            <Pressable
+              onPress={handleToggleJournal}
               style={[
-                styles.entryTitleBanner,
-                { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                styles.journalHeaderBar,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.pixelBorder,
+                },
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isJournalExpanded }}
+              accessibilityLabel={
+                isJournalExpanded ? 'Collapse Daily Journal' : 'Expand Daily Journal'
+              }
             >
-              <TextInput
-                value={entryTitle}
-                onChangeText={(text) => {
-                  setEntryTitle(text);
-                  setEntryJustSaved(false);
-                }}
-                placeholder="Entry Title"
-                placeholderTextColor={colors.textMutedOnLight}
-                maxLength={120}
-                style={[
-                  styles.entryTitleInput,
-                  { color: colors.textOnLight, fontFamily: fontPixel },
-                ]}
-              />
-            </View>
-
-            <View
-              style={[
-                styles.journalEditorBox,
-                { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
-              ]}
-            >
-              <View style={styles.moodStrip}>
-                <Text
-                  style={[
-                    styles.moodStripLabel,
-                    { color: colors.textSecondary, fontFamily: fontPixel },
-                  ]}
-                >
-                  MOOD
-                </Text>
-                <View style={styles.moodChipsRow}>
-                  {MOOD_OPTIONS.map((option) => {
-                    const active = entryMood === option.value;
-                    return (
-                      <Pressable
-                        key={option.value}
-                        onPress={() => {
-                          setEntryMood(option.value);
-                          setEntryJustSaved(false);
-                        }}
-                        style={[
-                          styles.moodChip,
-                          {
-                            backgroundColor: active ? option.color : colors.surfaceElevated,
-                            borderColor: colors.pixelBorder,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.moodChipText,
-                            {
-                              color: active ? '#111611' : colors.textSecondary,
-                              fontFamily: fontPixel,
-                            },
-                          ]}
-                        >
-                          {option.value}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {entryPhotoUri ? (
-                <View style={[styles.photoPreviewBox, { borderColor: colors.pixelBorder }]}>
-                  <Image
-                    source={{ uri: entryPhotoUri }}
-                    style={styles.journalPhoto}
-                    resizeMode="cover"
-                  />
-                  <Pressable
-                    onPress={() => {
-                      setEntryPhotoUri(null);
-                      setEntryJustSaved(false);
-                    }}
+              <View style={styles.journalHeaderLeft}>
+                <BookOpen size={16} color={colors.accent} />
+                <View style={styles.journalHeaderTextWrap}>
+                  <Text
+                    numberOfLines={1}
                     style={[
-                      styles.removePhotoBtn,
-                      { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                      styles.panelTitle,
+                      { color: colors.textPrimary, fontFamily: fontPixel },
                     ]}
-                    accessibilityLabel="Remove photo"
                   >
-                    <X size={15} color={colors.textPrimary} />
-                  </Pressable>
-                </View>
-              ) : null}
-
-              <TextInput
-                value={entryContent}
-                onChangeText={(text) => {
-                  setEntryContent(text);
-                  setEntryJustSaved(false);
-                }}
-                placeholder="Write something..."
-                placeholderTextColor={colors.textMuted}
-                multiline
-                textAlignVertical="top"
-                style={[styles.journalTextArea, { color: colors.textPrimary }]}
-              />
-
-              <View style={[styles.journalActionBar, { borderTopColor: colors.surfaceElevated }]}>
-                <View style={styles.journalLeftActions}>
-                  <Pressable
-                    onPress={handlePickJournalPhoto}
-                    style={[
-                      styles.iconPixelBtn,
-                      { backgroundColor: colors.surfaceElevated, borderColor: colors.pixelBorder },
-                    ]}
-                    accessibilityLabel="Attach photo memory"
-                  >
-                    <ImagePlus size={16} color={colors.accent} />
-                  </Pressable>
-
-                  {journalEntry ? (
-                    <Pressable
-                      onPress={handleDeleteJournal}
-                      style={[
-                        styles.iconPixelBtn,
-                        { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
-                      ]}
-                      accessibilityLabel="Delete journal entry"
-                    >
-                      <Trash2 size={15} color={colors.danger} />
-                    </Pressable>
-                  ) : null}
-
-                  {entryJustSaved ? (
+                    Daily Journal
+                  </Text>
+                  {!isJournalExpanded && journalPreviewText ? (
                     <Text
+                      numberOfLines={1}
                       style={[
-                        styles.savedIndicator,
-                        { color: colors.accent, fontFamily: fontPixel },
+                        styles.journalPreviewLine,
+                        { color: colors.textSecondary, fontFamily: fontPixel },
                       ]}
                     >
-                      Saved ✓
+                      {journalPreviewText}
                     </Text>
                   ) : null}
                 </View>
+              </View>
 
-                <Pressable
-                  onPress={handleSubmitJournal}
-                  disabled={submittingEntry}
-                  style={({ pressed }) => [
-                    styles.submitBtn,
+              <View style={styles.journalHeaderRight}>
+                <View
+                  style={[
+                    styles.journalStatusBadge,
                     {
-                      backgroundColor: colors.primary,
+                      backgroundColor: hasUnsavedJournalChanges
+                        ? colors.accentGold
+                        : journalEntry
+                          ? colors.surfaceLight
+                          : colors.surfaceElevated,
                       borderColor: colors.pixelBorder,
-                      opacity: submittingEntry || pressed ? 0.85 : 1,
                     },
                   ]}
                 >
                   <Text
                     style={[
-                      styles.submitBtnText,
-                      { color: colors.primaryText, fontFamily: fontPixel },
+                      styles.journalStatusText,
+                      {
+                        color:
+                          hasUnsavedJournalChanges || journalEntry
+                            ? colors.textOnLight
+                            : colors.textSecondary,
+                        fontFamily: fontPixel,
+                      },
                     ]}
                   >
-                    {submittingEntry ? 'Saving...' : 'Submit'}
+                    {journalStatusLabel}
                   </Text>
-                </Pressable>
+                </View>
+
+                <View
+                  style={[
+                    styles.journalChevronBox,
+                    {
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.pixelBorder,
+                    },
+                  ]}
+                >
+                  {isJournalExpanded ? (
+                    <ChevronDown size={15} color={colors.surfaceLight} strokeWidth={2.6} />
+                  ) : (
+                    <ChevronRight size={15} color={colors.surfaceLight} strokeWidth={2.6} />
+                  )}
+                </View>
               </View>
-            </View>
+            </Pressable>
+
+            {isJournalExpanded ? (
+              <View style={styles.journalCollapsibleBody}>
+                <View
+                  style={[
+                    styles.entryTitleBanner,
+                    { backgroundColor: colors.surfaceLight, borderColor: colors.pixelBorder },
+                  ]}
+                >
+                  <TextInput
+                    value={entryTitle}
+                    onChangeText={(text) => {
+                      setEntryTitle(text);
+                      setEntryJustSaved(false);
+                    }}
+                    placeholder="Entry Title"
+                    placeholderTextColor={colors.textMutedOnLight}
+                    maxLength={120}
+                    style={[
+                      styles.entryTitleInput,
+                      { color: colors.textOnLight, fontFamily: fontPixel },
+                    ]}
+                  />
+                </View>
+
+                <View
+                  style={[
+                    styles.journalEditorBox,
+                    { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                  ]}
+                >
+                  <View style={styles.moodStrip}>
+                    <Text
+                      style={[
+                        styles.moodStripLabel,
+                        { color: colors.textSecondary, fontFamily: fontPixel },
+                      ]}
+                    >
+                      MOOD
+                    </Text>
+                    <View style={styles.moodChipsRow}>
+                      {MOOD_OPTIONS.map((option) => {
+                        const active = entryMood === option.value;
+                        return (
+                          <Pressable
+                            key={option.value}
+                            onPress={() => {
+                              setEntryMood(option.value);
+                              setEntryJustSaved(false);
+                            }}
+                            style={[
+                              styles.moodChip,
+                              {
+                                backgroundColor: active ? option.color : colors.surfaceElevated,
+                                borderColor: colors.pixelBorder,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.moodChipText,
+                                {
+                                  color: active ? '#111611' : colors.textSecondary,
+                                  fontFamily: fontPixel,
+                                },
+                              ]}
+                            >
+                              {option.value}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {entryPhotoUri ? (
+                    <View style={[styles.photoPreviewBox, { borderColor: colors.pixelBorder }]}>
+                      <Image
+                        source={{ uri: entryPhotoUri }}
+                        style={styles.journalPhoto}
+                        resizeMode="cover"
+                      />
+                      <Pressable
+                        onPress={() => {
+                          setEntryPhotoUri(null);
+                          setEntryJustSaved(false);
+                        }}
+                        style={[
+                          styles.removePhotoBtn,
+                          { backgroundColor: colors.surface, borderColor: colors.pixelBorder },
+                        ]}
+                        accessibilityLabel="Remove photo"
+                      >
+                        <X size={15} color={colors.textPrimary} />
+                      </Pressable>
+                    </View>
+                  ) : null}
+
+                  <TextInput
+                    value={entryContent}
+                    onChangeText={(text) => {
+                      setEntryContent(text);
+                      setEntryJustSaved(false);
+                    }}
+                    placeholder="Write something..."
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    textAlignVertical="top"
+                    style={[styles.journalTextArea, { color: colors.textPrimary }]}
+                  />
+
+                  <View
+                    style={[styles.journalActionBar, { borderTopColor: colors.surfaceElevated }]}
+                  >
+                    <View style={styles.journalLeftActions}>
+                      <Pressable
+                        onPress={handlePickJournalPhoto}
+                        style={[
+                          styles.iconPixelBtn,
+                          {
+                            backgroundColor: colors.surfaceElevated,
+                            borderColor: colors.pixelBorder,
+                          },
+                        ]}
+                        accessibilityLabel="Attach photo memory"
+                      >
+                        <ImagePlus size={16} color={colors.accent} />
+                      </Pressable>
+
+                      {journalEntry ? (
+                        <Pressable
+                          onPress={handleDeleteJournal}
+                          style={[
+                            styles.iconPixelBtn,
+                            { backgroundColor: colors.dangerSoft, borderColor: colors.pixelBorder },
+                          ]}
+                          accessibilityLabel="Delete journal entry"
+                        >
+                          <Trash2 size={15} color={colors.danger} />
+                        </Pressable>
+                      ) : null}
+
+                      {entryJustSaved ? (
+                        <Text
+                          style={[
+                            styles.savedIndicator,
+                            { color: colors.accent, fontFamily: fontPixel },
+                          ]}
+                        >
+                          Saved ✓
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <Pressable
+                      onPress={handleSubmitJournal}
+                      disabled={submittingEntry}
+                      style={({ pressed }) => [
+                        styles.submitBtn,
+                        {
+                          backgroundColor: colors.primary,
+                          borderColor: colors.pixelBorder,
+                          opacity: submittingEntry || pressed ? 0.85 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.submitBtnText,
+                          { color: colors.primaryText, fontFamily: fontPixel },
+                        ]}
+                      >
+                        {submittingEntry ? 'Saving...' : 'Submit'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1697,12 +1835,60 @@ const styles = StyleSheet.create({
   journalCatHeader: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: 4,
     marginBottom: -4,
     zIndex: 2,
   },
   catPerchRight: { marginRight: 10 },
+  journalHeaderBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  journalHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    flex: 1,
+  },
+  journalHeaderTextWrap: { flex: 1 },
+  journalPreviewLine: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+  journalHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  journalStatusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  journalStatusText: { fontSize: 10, fontWeight: '700' },
+  journalChevronBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  journalCollapsibleBody: {
+    marginTop: 8,
+  },
   entryTitleBanner: {
     borderRadius: 8,
     borderWidth: 3,

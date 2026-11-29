@@ -30,7 +30,8 @@ import {
 import { CompanionPickerModal } from '@/components/CompanionPickerModal';
 import { HabitIcon } from '@/components/HabitIcon';
 import { useAppLock } from '@/components/LockScreen';
-import { PixelCompanion, PixelLeaf, PixelPartyHat } from '@/components/PixelArt';
+import { PixelCompanion, PixelLeaf } from '@/components/PixelArt';
+import { PixelPartyHat } from '@/components/PixelPartyHat';
 import { useCompanion } from '@/context/CompanionContext';
 import {
   createTodo,
@@ -384,6 +385,18 @@ export default function HomeScreen() {
       textDayHeaderFontWeight: '700' as const,
       textMonthFontSize: 15,
       textDayHeaderFontSize: 11,
+      'stylesheet.calendar.main': {
+        week: {
+          marginTop: 5,
+          marginBottom: 4,
+          flexDirection: 'row',
+          justifyContent: 'space-around',
+          overflow: 'visible',
+        },
+        monthView: {
+          overflow: 'visible',
+        },
+      },
     }),
     [colors, fontPixel]
   );
@@ -524,6 +537,7 @@ export default function HomeScreen() {
                       onPress={() => handleSelectDateString(dateStr)}
                       style={[
                         styles.calDayCell,
+                        hasBirthday && styles.calDayCellBirthday,
                         isSelected && {
                           backgroundColor: colors.primary,
                           borderColor: colors.pixelBorder,
@@ -536,29 +550,31 @@ export default function HomeScreen() {
                           },
                       ]}
                     >
-                      {hasBirthday ? (
-                        <View style={styles.calHatBadge}>
-                          <PixelPartyHat size={12} />
-                        </View>
-                      ) : null}
+                      <View style={styles.calNumAnchor}>
+                        <Text
+                          style={[
+                            styles.calDayNum,
+                            {
+                              fontFamily: fontPixel,
+                              color: isSelected
+                                ? '#FFFFFF'
+                                : isDisabled
+                                  ? '#4E634D'
+                                  : isTodayCell
+                                    ? colors.accentGold
+                                    : colors.textPrimary,
+                            },
+                          ]}
+                        >
+                          {date.day}
+                        </Text>
 
-                      <Text
-                        style={[
-                          styles.calDayNum,
-                          {
-                            fontFamily: fontPixel,
-                            color: isSelected
-                              ? '#FFFFFF'
-                              : isDisabled
-                                ? '#4E634D'
-                                : isTodayCell
-                                  ? colors.accentGold
-                                  : colors.textPrimary,
-                          },
-                        ]}
-                      >
-                        {date.day}
-                      </Text>
+                        {hasBirthday ? (
+                          <View pointerEvents="none" style={styles.calWornHat}>
+                            <PixelPartyHat size={18} />
+                          </View>
+                        ) : null}
+                      </View>
 
                       <View style={styles.calDotsRow}>
                         {summary?.hasJournal ? (
@@ -1452,21 +1468,35 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     padding: 14,
   },
-  calendarPanel: { padding: 10, paddingBottom: 12 },
+  calendarPanel: { padding: 10, paddingBottom: 12, overflow: 'visible' },
   calDayCell: {
     width: 38,
-    height: 40,
+    height: 42,
     borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+    overflow: 'visible',
+    paddingTop: 4,
   },
-  calHatBadge: {
+  calDayCellBirthday: {
+    zIndex: 4,
+  },
+  calNumAnchor: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
+    paddingHorizontal: 2,
+  },
+  calWornHat: {
     position: 'absolute',
-    top: 1,
-    right: 1,
+    top: -11,
+    right: -10,
+    transform: [{ rotate: '24deg' }],
+    zIndex: 6,
   },
-  calDayNum: { fontSize: 12, fontWeight: '700' },
+  calDayNum: { fontSize: 13, fontWeight: '700' },
   calDotsRow: {
     flexDirection: 'row',
     gap: 2,

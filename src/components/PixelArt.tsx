@@ -3,6 +3,8 @@ import Svg, { Rect } from 'react-native-svg';
 
 import type { CompanionAvatar } from '@/types';
 
+export { PixelPartyHat } from '@/components/PixelPartyHat';
+
 interface PixelCompanionProps {
   avatar?: CompanionAvatar;
   variant?: 'sitting' | 'badge';
@@ -293,31 +295,6 @@ function PixelCompanionSitting({ avatar, size }: { avatar: CompanionAvatar; size
  */
 export function PixelCat({ variant = 'sitting', size = 44 }: { variant?: 'sitting' | 'badge'; size?: number }) {
   return <PixelCompanion avatar="cat" variant={variant} size={size} />;
-}
-
-/**
- * Cute retro pixel-art Birthday Party Hat icon for recurring birthday dates & headers.
- */
-export function PixelPartyHat({ size = 16 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 12 12">
-      {/* Golden pom-pom */}
-      <Rect x="5" y="0" width="2" height="2" fill="#111611" />
-      <Rect x="5" y="1" width="2" height="1" fill="#E0B973" />
-      {/* Cone outline */}
-      <Rect x="4" y="2" width="4" height="2" fill="#111611" />
-      <Rect x="3" y="4" width="6" height="3" fill="#111611" />
-      <Rect x="2" y="7" width="8" height="3" fill="#111611" />
-      <Rect x="1" y="10" width="10" height="2" fill="#111611" />
-      {/* Striped festive cone */}
-      <Rect x="5" y="3" width="2" height="1" fill="#E38E8A" />
-      <Rect x="4" y="4" width="4" height="2" fill="#E0B973" />
-      <Rect x="3" y="6" width="6" height="2" fill="#D96B5C" />
-      <Rect x="3" y="8" width="6" height="2" fill="#A3C99A" />
-      {/* Base brim */}
-      <Rect x="2" y="10" width="8" height="1" fill="#E8ECE8" />
-    </Svg>
-  );
 }
 
 /**

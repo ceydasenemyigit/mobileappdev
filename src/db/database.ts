@@ -578,7 +578,14 @@ async function getReadyDb(): Promise<SQLite.SQLiteDatabase> {
 // App Settings & Companion Avatar (`app_settings`)
 // ---------------------------------------------------------------------------
 
-const VALID_AVATARS: ReadonlySet<string> = new Set(['cat', 'rabbit', 'frog', 'dog', 'lion']);
+const VALID_AVATARS: ReadonlySet<string> = new Set([
+  'cat',
+  'rabbit',
+  'frog',
+  'dog',
+  'lion',
+  'dinosaur',
+]);
 
 export async function getCompanionAvatar(): Promise<CompanionAvatar> {
   const db = await getReadyDb();

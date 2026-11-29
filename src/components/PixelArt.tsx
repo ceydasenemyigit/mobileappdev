@@ -136,6 +136,35 @@ function PixelCompanionBadge({ avatar, size }: { avatar: CompanionAvatar; size: 
           <Rect x="5" y="8" width="4" height="1" fill="#F6E5C8" />
         </>
       ) : null}
+
+      {avatar === 'dinosaur' ? (
+        <>
+          {/* Cute golden dorsal head spikes */}
+          <Rect x="7" y="1" width="2" height="2" fill="#111611" />
+          <Rect x="10" y="2" width="2" height="2" fill="#111611" />
+          <Rect x="11" y="5" width="2" height="2" fill="#111611" />
+          <Rect x="8" y="2" width="1" height="1" fill="#E0B973" />
+          <Rect x="10" y="3" width="1" height="1" fill="#E0B973" />
+          <Rect x="11" y="6" width="1" height="1" fill="#E0B973" />
+          {/* Friendly Dino snout & head outline */}
+          <Rect x="2" y="3" width="9" height="8" fill="#111611" />
+          <Rect x="1" y="5" width="2" height="4" fill="#111611" />
+          {/* Teal-green Dino fill */}
+          <Rect x="3" y="4" width="7" height="6" fill="#3E9C7B" />
+          <Rect x="2" y="6" width="2" height="3" fill="#3E9C7B" />
+          {/* Soft mint jaw/chin */}
+          <Rect x="3" y="9" width="6" height="1" fill="#BCE8CE" />
+          {/* Bright pixel eye + white glint */}
+          <Rect x="5" y="5" width="2" height="2" fill="#111611" />
+          <Rect x="5" y="5" width="1" height="1" fill="#FFFFFF" />
+          {/* Nostril & rosy cheek */}
+          <Rect x="2" y="6" width="1" height="1" fill="#111611" />
+          <Rect x="7" y="7" width="1" height="1" fill="#E5988B" />
+          {/* Cute smile */}
+          <Rect x="3" y="8" width="3" height="1" fill="#111611" />
+          <Rect x="3" y="11" width="8" height="1" fill="#111611" />
+        </>
+      ) : null}
     </Svg>
   );
 }
@@ -284,6 +313,49 @@ function PixelCompanionSitting({ avatar, size }: { avatar: CompanionAvatar; size
           <Rect x="8" y="12" width="2" height="2" fill="#111611" />
           <Rect x="4" y="12" width="2" height="1" fill="#F6E5C8" />
           <Rect x="8" y="12" width="2" height="1" fill="#F6E5C8" />
+        </>
+      ) : null}
+
+      {avatar === 'dinosaur' ? (
+        <>
+          {/* Dorsal spikes along head & back */}
+          <Rect x="8" y="1" width="2" height="2" fill="#111611" />
+          <Rect x="11" y="3" width="2" height="2" fill="#111611" />
+          <Rect x="12" y="6" width="2" height="2" fill="#111611" />
+          <Rect x="13" y="9" width="2" height="2" fill="#111611" />
+          <Rect x="9" y="2" width="1" height="1" fill="#E0B973" />
+          <Rect x="11" y="4" width="1" height="1" fill="#E0B973" />
+          <Rect x="12" y="7" width="1" height="1" fill="#E0B973" />
+          <Rect x="13" y="9" width="1" height="1" fill="#E0B973" />
+
+          {/* Friendly Dino head */}
+          <Rect x="2" y="2" width="9" height="5" fill="#111611" />
+          <Rect x="3" y="3" width="7" height="3" fill="#3E9C7B" />
+          {/* Cute eye & smile */}
+          <Rect x="5" y="3" width="1" height="2" fill="#111611" />
+          <Rect x="5" y="3" width="1" height="1" fill="#FFFFFF" />
+          <Rect x="3" y="4" width="1" height="1" fill="#111611" />
+          <Rect x="7" y="5" width="1" height="1" fill="#E5988B" />
+
+          {/* Sitting Dino body & tiny arm */}
+          <Rect x="4" y="7" width="8" height="6" fill="#111611" />
+          <Rect x="3" y="8" width="2" height="2" fill="#111611" />
+          <Rect x="5" y="7" width="6" height="5" fill="#3E9C7B" />
+          {/* Soft mint belly */}
+          <Rect x="5" y="8" width="3" height="4" fill="#BCE8CE" />
+          <Rect x="4" y="9" width="1" height="1" fill="#3E9C7B" />
+
+          {/* Dino tail extending right */}
+          <Rect x="12" y="10" width="4" height="3" fill="#111611" />
+          <Rect x="15" y="9" width="2" height="2" fill="#111611" />
+          <Rect x="12" y="11" width="3" height="1" fill="#3E9C7B" />
+          <Rect x="15" y="10" width="1" height="1" fill="#3E9C7B" />
+
+          {/* Cute Dino feet resting on journal ledge */}
+          <Rect x="4" y="12" width="3" height="2" fill="#111611" />
+          <Rect x="9" y="12" width="3" height="2" fill="#111611" />
+          <Rect x="5" y="12" width="2" height="1" fill="#BCE8CE" />
+          <Rect x="9" y="12" width="2" height="1" fill="#BCE8CE" />
         </>
       ) : null}
     </Svg>

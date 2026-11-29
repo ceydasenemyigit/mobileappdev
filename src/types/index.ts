@@ -24,7 +24,7 @@ export const MOOD_OPTIONS: ReadonlyArray<{
 /**
  * Selectable pixel-art woodland companions.
  */
-export type CompanionAvatar = 'cat' | 'rabbit' | 'frog' | 'dog' | 'lion';
+export type CompanionAvatar = 'cat' | 'rabbit' | 'frog' | 'dog' | 'lion' | 'dinosaur';
 
 export const COMPANION_AVATARS: ReadonlyArray<{
   id: CompanionAvatar;
@@ -36,6 +36,7 @@ export const COMPANION_AVATARS: ReadonlyArray<{
   { id: 'frog', label: 'Frog', tagline: 'Mossy Hopper' },
   { id: 'dog', label: 'Dog', tagline: 'Loyal Pup' },
   { id: 'lion', label: 'Lion', tagline: 'Golden Cub' },
+  { id: 'dinosaur', label: 'Dinosaur', tagline: 'Forest Dino' },
 ] as const;
 
 /**

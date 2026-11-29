@@ -1,13 +1,26 @@
 import { useColorScheme } from 'react-native';
 
 export interface ThemeColors {
-  background: string;
-  surface: string;
-  surfaceMuted: string;
+  // Core Cozy Coffee & Cream tokens
+  background: string; // #F7EBDD Warm Cream / Parchment
+  surface: string; // #FFFDF9 Soft Off-White
+  surfaceMuted: string; // #F7EBDD / subtle cream fill for capsule rows
+  caramel: string; // #D4B494 Warm Caramel / Latte
+  caramelSoft: string; // #EFE0CE Soft Latte tint
+  espresso: string; // #6B4E3D Deep Espresso Brown (Primary Brand & CTA)
+  espressoText: string; // #FFFDF9 Crisp off-white text on espresso buttons
+  mocha: string; // #8C7262 Roasted Mocha (Secondary / muted text)
+  sand: string; // #E6D5C3 Soft Sand (Borders & dividers)
+
+  // Semantic roles
   border: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
+  primary: string;
+  primaryText: string;
+
+  // Backward-compatible editorial aliases mapped to Cozy Coffee & Cream
   sage: string;
   sageSoft: string;
   terracotta: string;
@@ -16,6 +29,8 @@ export interface ThemeColors {
   goldSoft: string;
   danger: string;
   dangerSoft: string;
+
+  // Navigation chrome
   tabBarBackground: string;
   tabBarBorder: string;
   tabIconActive: string;
@@ -23,63 +38,87 @@ export interface ThemeColors {
 }
 
 export const Palette = {
-  cream: '#FAF9F6',
-  charcoal: '#121212',
-  sage: '#4A7C59',
-  terracotta: '#D97757',
-  gold: '#D4A043',
-  danger: '#C84B31',
+  cream: '#F7EBDD',
+  offWhite: '#FFFDF9',
+  caramel: '#D4B494',
+  caramelSoft: '#EFE0CE',
+  espresso: '#6B4E3D',
+  mocha: '#8C7262',
+  sand: '#E6D5C3',
+  mutedDanger: '#A64B3C',
 } as const;
 
 export const LightColors: ThemeColors = {
   background: Palette.cream,
-  surface: '#FFFFFF',
-  surfaceMuted: '#F2EFE9',
-  border: '#E6E1D6',
-  textPrimary: '#1F1E1B',
-  textSecondary: '#666159',
-  textMuted: '#999388',
-  sage: Palette.sage,
-  sageSoft: '#E9F1EC',
-  terracotta: Palette.terracotta,
-  terracottaSoft: '#FBECE6',
-  gold: Palette.gold,
-  goldSoft: '#FAF2E1',
-  danger: Palette.danger,
-  dangerSoft: '#FCEAE6',
-  tabBarBackground: '#FAF9F6',
-  tabBarBorder: '#E6E1D6',
-  tabIconActive: Palette.sage,
-  tabIconInactive: '#8F897F',
+  surface: Palette.offWhite,
+  surfaceMuted: Palette.cream,
+  caramel: Palette.caramel,
+  caramelSoft: Palette.caramelSoft,
+  espresso: Palette.espresso,
+  espressoText: Palette.offWhite,
+  mocha: Palette.mocha,
+  sand: Palette.sand,
+
+  border: Palette.sand,
+  textPrimary: Palette.espresso,
+  textSecondary: Palette.mocha,
+  textMuted: '#A18878',
+  primary: Palette.espresso,
+  primaryText: Palette.offWhite,
+
+  sage: Palette.espresso,
+  sageSoft: Palette.caramelSoft,
+  terracotta: Palette.caramel,
+  terracottaSoft: Palette.cream,
+  gold: Palette.caramel,
+  goldSoft: Palette.caramelSoft,
+  danger: Palette.mutedDanger,
+  dangerSoft: '#F4DFD8',
+
+  tabBarBackground: Palette.offWhite,
+  tabBarBorder: Palette.sand,
+  tabIconActive: Palette.espresso,
+  tabIconInactive: Palette.mocha,
 };
 
 export const DarkColors: ThemeColors = {
-  background: Palette.charcoal,
-  surface: '#1C1C1B',
-  surfaceMuted: '#262523',
-  border: '#2F2E2A',
-  textPrimary: '#F5F3EE',
-  textSecondary: '#B0AAA0',
-  textMuted: '#78736A',
-  sage: '#639B73',
-  sageSoft: '#1E2D23',
-  terracotta: '#E2896B',
-  terracottaSoft: '#31211B',
-  gold: '#E0B058',
-  goldSoft: '#2E2618',
-  danger: '#E06449',
-  dangerSoft: '#331D18',
-  tabBarBackground: '#161615',
-  tabBarBorder: '#2A2926',
-  tabIconActive: '#639B73',
-  tabIconInactive: '#78736A',
+  background: '#1E1713',
+  surface: '#281F1A',
+  surfaceMuted: '#322620',
+  caramel: '#C59F7B',
+  caramelSoft: '#3A2C23',
+  espresso: '#D4B494',
+  espressoText: '#1E1713',
+  mocha: '#B89F8D',
+  sand: '#3E2F26',
+
+  border: '#3E2F26',
+  textPrimary: '#F7EBDD',
+  textSecondary: '#B89F8D',
+  textMuted: '#8C7262',
+  primary: '#D4B494',
+  primaryText: '#1E1713',
+
+  sage: '#D4B494',
+  sageSoft: '#3A2C23',
+  terracotta: '#C59F7B',
+  terracottaSoft: '#322620',
+  gold: '#D4B494',
+  goldSoft: '#3A2C23',
+  danger: '#D87A68',
+  dangerSoft: '#3D231E',
+
+  tabBarBackground: '#241C17',
+  tabBarBorder: '#3E2F26',
+  tabIconActive: '#D4B494',
+  tabIconInactive: '#8C7262',
 };
 
 export const Radius = {
   sm: 8,
   md: 12,
-  card: 16,
-  xl: 24,
+  card: 18,
+  xl: 20,
   pill: 999,
 } as const;
 
@@ -103,15 +142,18 @@ export const Typography = {
   label: { fontSize: 12, lineHeight: 16, fontWeight: '600' as const, letterSpacing: 0.4 },
 } as const;
 
+/**
+ * Curated Cozy Coffee & Warm Earth accent presets for Habits
+ */
 export const HabitColorPresets = [
-  '#4A7C59', // Sage
-  '#D97757', // Terracotta
-  '#5C7C99', // Slate Blue
-  '#C99B3B', // Ochre Gold
-  '#8B6D9C', // Muted Plum
-  '#5B8C85', // Eucalyptus
-  '#B86B77', // Dusty Rose
-  '#7D7463', // Warm Stone
+  '#6B4E3D', // Deep Espresso
+  '#9C6B4E', // Cinnamon Roast
+  '#B68D65', // Warm Caramel
+  '#8C7262', // Roasted Mocha
+  '#7D5A4F', // Spiced Cocoa
+  '#A67B5B', // Hazelnut Latte
+  '#5A4235', // Dark Roast
+  '#C4A07A', // Honey Oat
 ] as const;
 
 export interface AppTheme {

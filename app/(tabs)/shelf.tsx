@@ -64,7 +64,6 @@ export default function MediaShelfScreen() {
     [allItems]
   );
 
-  // Build dynamic year pills (always including current year and previous year alongside saved years)
   const yearOptions = useMemo(() => {
     const currentYear = new Date().getFullYear();
     const yearSet = new Set<string>([String(currentYear), String(currentYear - 1)]);
@@ -131,55 +130,38 @@ export default function MediaShelfScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Editorial Header */}
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.kicker, { color: colors.terracotta }]}>LIFE ARCHIVE</Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Media Shelf</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {booksCount} {booksCount === 1 ? 'book' : 'books'} · {screenCount}{' '}
-              {screenCount === 1 ? 'film & series' : 'films & series'}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={handleOpenAdd}
-            style={({ pressed }) => [
-              styles.addButton,
-              { backgroundColor: colors.terracotta, opacity: pressed ? 0.85 : 1 },
-            ]}
-            accessibilityLabel="Add book or movie"
-          >
-            <Plus size={22} color="#FFFFFF" strokeWidth={2.4} />
-          </Pressable>
+        <View style={styles.headerBlock}>
+          <Text style={[styles.kicker, { color: colors.textSecondary }]}>LIFE ARCHIVE</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Media Shelf</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            {booksCount} {booksCount === 1 ? 'book' : 'books'} · {screenCount}{' '}
+            {screenCount === 1 ? 'film & series' : 'films & series'}
+          </Text>
         </View>
 
-        {/* Top Segmented Control */}
+        {/* Top Pill Segmented Control */}
         <View
           style={[
             styles.segmentedBar,
-            { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+            { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
           <Pressable
             onPress={() => setSegment('book')}
             style={[
               styles.segmentBtn,
-              segment === 'book' && {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderWidth: 1,
-              },
+              segment === 'book' && { backgroundColor: colors.espresso },
             ]}
           >
             <BookOpen
               size={15}
-              color={segment === 'book' ? colors.sage : colors.textMuted}
+              color={segment === 'book' ? colors.espressoText : colors.textSecondary}
               strokeWidth={2.1}
             />
             <Text
               style={[
                 styles.segmentText,
-                { color: segment === 'book' ? colors.textPrimary : colors.textSecondary },
+                { color: segment === 'book' ? colors.espressoText : colors.textSecondary },
               ]}
             >
               Books Read
@@ -190,22 +172,18 @@ export default function MediaShelfScreen() {
             onPress={() => setSegment('screen')}
             style={[
               styles.segmentBtn,
-              segment === 'screen' && {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderWidth: 1,
-              },
+              segment === 'screen' && { backgroundColor: colors.espresso },
             ]}
           >
             <Film
               size={15}
-              color={segment === 'screen' ? colors.terracotta : colors.textMuted}
+              color={segment === 'screen' ? colors.espressoText : colors.textSecondary}
               strokeWidth={2.1}
             />
             <Text
               style={[
                 styles.segmentText,
-                { color: segment === 'screen' ? colors.textPrimary : colors.textSecondary },
+                { color: segment === 'screen' ? colors.espressoText : colors.textSecondary },
               ]}
             >
               Movies & Series
@@ -228,15 +206,15 @@ export default function MediaShelfScreen() {
                 style={[
                   styles.yearPill,
                   {
-                    backgroundColor: active ? colors.sage : colors.surface,
-                    borderColor: active ? colors.sage : colors.border,
+                    backgroundColor: active ? colors.espresso : colors.surface,
+                    borderColor: active ? colors.espresso : colors.border,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.yearPillText,
-                    { color: active ? '#FFFFFF' : colors.textSecondary },
+                    { color: active ? colors.espressoText : colors.textSecondary },
                   ]}
                 >
                   {year}
@@ -246,7 +224,24 @@ export default function MediaShelfScreen() {
           })}
         </ScrollView>
 
-        {/* 2-Column Editorial Media Grid */}
+        {/* Full-Width Pill Add CTA when items exist */}
+        {filteredItems.length > 0 ? (
+          <Pressable
+            onPress={handleOpenAdd}
+            style={({ pressed }) => [
+              styles.primaryFullPillBtn,
+              { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+            ]}
+            accessibilityLabel="Add book or movie"
+          >
+            <Plus size={18} color={colors.espressoText} strokeWidth={2.4} />
+            <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+              {segment === 'book' ? 'Log a Book' : 'Log a Movie or Series'}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* 2-Column Square Rounded Media Grid */}
         {filteredItems.length > 0 ? (
           <View style={styles.grid}>
             {filteredItems.map((item) => (
@@ -262,22 +257,22 @@ export default function MediaShelfScreen() {
                   },
                 ]}
               >
-                <View style={styles.coverWrapper}>
+                <View style={[styles.coverFrame, { borderColor: colors.caramel }]}>
                   <MediaCover
                     coverUri={item.cover_uri}
                     title={item.title}
                     creator={item.creator}
                     type={item.type}
-                    height={196}
+                    height={164}
                   />
                   {item.favorite_quote ? (
                     <View
                       style={[
                         styles.quoteBadge,
-                        { backgroundColor: colors.background, borderColor: colors.border },
+                        { backgroundColor: colors.surface, borderColor: colors.border },
                       ]}
                     >
-                      <Quote size={11} color={colors.terracotta} strokeWidth={2.4} />
+                      <Quote size={11} color={colors.espresso} strokeWidth={2.4} />
                     </View>
                   ) : null}
                 </View>
@@ -302,12 +297,12 @@ export default function MediaShelfScreen() {
                         <Star
                           key={n}
                           size={11}
-                          color={n <= item.rating ? colors.gold : colors.border}
-                          fill={n <= item.rating ? colors.gold : 'transparent'}
+                          color={n <= item.rating ? colors.espresso : colors.caramel}
+                          fill={n <= item.rating ? colors.espresso : 'transparent'}
                         />
                       ))}
                     </View>
-                    <Text style={[styles.cardDate, { color: colors.textMuted }]}>
+                    <Text style={[styles.cardDate, { color: colors.textSecondary }]}>
                       {formatShortMonthYear(item.completed_date)}
                     </Text>
                   </View>
@@ -322,16 +317,11 @@ export default function MediaShelfScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View
-              style={[
-                styles.emptyIconCircle,
-                { backgroundColor: segment === 'book' ? colors.sageSoft : colors.terracottaSoft },
-              ]}
-            >
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.caramelSoft }]}>
               {segment === 'book' ? (
-                <BookOpen size={24} color={colors.sage} strokeWidth={1.8} />
+                <BookOpen size={24} color={colors.espresso} strokeWidth={1.8} />
               ) : (
-                <Film size={24} color={colors.terracotta} strokeWidth={1.8} />
+                <Film size={24} color={colors.espresso} strokeWidth={1.8} />
               )}
             </View>
 
@@ -350,13 +340,10 @@ export default function MediaShelfScreen() {
 
             <Pressable
               onPress={handleOpenAdd}
-              style={[
-                styles.emptyCtaBtn,
-                { backgroundColor: segment === 'book' ? colors.sage : colors.terracotta },
-              ]}
+              style={[styles.primaryFullPillBtn, { backgroundColor: colors.espresso }]}
             >
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.4} />
-              <Text style={styles.emptyCtaText}>
+              <Plus size={17} color={colors.espressoText} strokeWidth={2.4} />
+              <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
                 {segment === 'book' ? 'Log a Book' : 'Log a Movie or Series'}
               </Text>
             </Pressable>
@@ -392,14 +379,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 36,
+    paddingTop: 12,
+    paddingBottom: 38,
     gap: 14,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  headerBlock: {
     paddingHorizontal: 2,
   },
   kicker: {
@@ -417,16 +401,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 2,
   },
-  addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   segmentedBar: {
     flexDirection: 'row',
-    borderRadius: 14,
+    borderRadius: 999,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -437,8 +414,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 11,
+    borderRadius: 999,
   },
   segmentText: {
     fontSize: 13,
@@ -449,14 +426,27 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   yearPill: {
-    paddingHorizontal: 15,
-    paddingVertical: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
   },
   yearPillText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  primaryFullPillBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 999,
+  },
+  primaryFullPillBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
   grid: {
     flexDirection: 'row',
@@ -466,13 +456,16 @@ const styles = StyleSheet.create({
   },
   mediaCard: {
     width: '48.2%',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 10,
     gap: 10,
   },
-  coverWrapper: {
+  coverFrame: {
     position: 'relative',
+    borderRadius: 15,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   quoteBadge: {
     position: 'absolute',
@@ -512,16 +505,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   emptyCard: {
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 26,
+    padding: 24,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 4,
   },
   emptyIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -537,19 +530,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 21,
     maxWidth: 270,
-    marginBottom: 18,
-  },
-  emptyCtaBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 999,
-  },
-  emptyCtaText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
+    marginBottom: 20,
   },
 });

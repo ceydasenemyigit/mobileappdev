@@ -173,10 +173,9 @@ export function MediaEditorModal({
       onRequestClose={onClose}
     >
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        style={[styles.safeArea, { backgroundColor: colors.surface }]}
         edges={['top', 'bottom']}
       >
-        {/* Top Bar */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable onPress={onClose} hitSlop={10} style={styles.headerSide}>
             <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
@@ -186,14 +185,7 @@ export function MediaEditorModal({
             {existingItem ? 'Edit Archive Entry' : 'Add to Shelf'}
           </Text>
 
-          <Pressable
-            onPress={handleSavePress}
-            disabled={saving}
-            hitSlop={10}
-            style={[styles.savePill, { backgroundColor: colors.sage, opacity: saving ? 0.6 : 1 }]}
-          >
-            <Text style={styles.saveText}>{saving ? 'Saving' : 'Save'}</Text>
-          </Pressable>
+          <View style={styles.headerSide} />
         </View>
 
         <KeyboardAvoidingView
@@ -206,7 +198,7 @@ export function MediaEditorModal({
             keyboardShouldPersistTaps="handled"
           >
             {/* Type Segmented Picker */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>FORMAT</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>FORMAT</Text>
             <View style={styles.typeRow}>
               {typeOptions.map(({ value, label, Icon }) => {
                 const selected = type === value;
@@ -217,16 +209,19 @@ export function MediaEditorModal({
                     style={[
                       styles.typePill,
                       {
-                        backgroundColor: selected ? colors.sage : colors.surface,
-                        borderColor: selected ? colors.sage : colors.border,
+                        backgroundColor: selected ? colors.espresso : colors.background,
+                        borderColor: selected ? colors.espresso : colors.border,
                       },
                     ]}
                   >
-                    <Icon size={15} color={selected ? '#FFFFFF' : colors.textSecondary} />
+                    <Icon
+                      size={15}
+                      color={selected ? colors.espressoText : colors.textSecondary}
+                    />
                     <Text
                       style={[
                         styles.typeText,
-                        { color: selected ? '#FFFFFF' : colors.textPrimary },
+                        { color: selected ? colors.espressoText : colors.textPrimary },
                       ]}
                     >
                       {label}
@@ -237,17 +232,19 @@ export function MediaEditorModal({
             </View>
 
             {/* Cover Art Picker */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>COVER IMAGE (OPTIONAL)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              COVER IMAGE (OPTIONAL)
+            </Text>
             <View style={styles.coverRow}>
               {coverUri ? (
                 <View style={styles.coverPreviewWrap}>
                   <Image source={{ uri: coverUri }} style={styles.coverThumb} resizeMode="cover" />
                   <Pressable
                     onPress={() => setCoverUri(null)}
-                    style={[styles.removeCoverBtn, { backgroundColor: colors.background }]}
+                    style={[styles.removeCoverBtn, { backgroundColor: colors.surface }]}
                     accessibilityLabel="Remove cover image"
                   >
-                    <X size={14} color={colors.textPrimary} />
+                    <X size={14} color={colors.espresso} />
                   </Pressable>
                 </View>
               ) : null}
@@ -257,25 +254,25 @@ export function MediaEditorModal({
                 style={({ pressed }) => [
                   styles.pickCoverBtn,
                   {
-                    backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
+                    backgroundColor: pressed ? colors.caramelSoft : colors.background,
                     borderColor: colors.border,
                   },
                 ]}
               >
-                <ImagePlus size={18} color={colors.terracotta} strokeWidth={1.9} />
+                <ImagePlus size={18} color={colors.espresso} strokeWidth={1.9} />
                 <View style={styles.pickCoverTextCol}>
                   <Text style={[styles.pickCoverTitle, { color: colors.textPrimary }]}>
                     {coverUri ? 'Change Cover Image' : 'Upload Book Cover or Poster'}
                   </Text>
-                  <Text style={[styles.pickCoverHint, { color: colors.textMuted }]}>
-                    Leave blank for a generated typographic cover
+                  <Text style={[styles.pickCoverHint, { color: colors.textSecondary }]}>
+                    Leave blank for a cozy caramel/espresso cover
                   </Text>
                 </View>
               </Pressable>
             </View>
 
             {/* Title & Creator */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>TITLE</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>TITLE</Text>
             <TextInput
               value={title}
               onChangeText={setTitle}
@@ -284,14 +281,14 @@ export function MediaEditorModal({
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
               ]}
             />
 
-            <Text style={[styles.label, { color: colors.textMuted }]}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
               {type === 'book' ? 'AUTHOR' : 'DIRECTOR / CREATOR'}
             </Text>
             <TextInput
@@ -302,7 +299,7 @@ export function MediaEditorModal({
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
@@ -311,11 +308,11 @@ export function MediaEditorModal({
 
             {/* Completion Date */}
             <View style={styles.dateLabelRow}>
-              <Text style={[styles.label, { color: colors.textMuted, marginBottom: 0 }]}>
+              <Text style={[styles.label, { color: colors.textSecondary, marginBottom: 0 }]}>
                 COMPLETION DATE
               </Text>
               <Pressable onPress={() => setCompletedDate(getTodayDateString())} hitSlop={8}>
-                <Text style={[styles.todayShortcut, { color: colors.sage }]}>Set Today</Text>
+                <Text style={[styles.todayShortcut, { color: colors.espresso }]}>Set Today</Text>
               </Pressable>
             </View>
             <TextInput
@@ -327,7 +324,7 @@ export function MediaEditorModal({
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
@@ -335,11 +332,11 @@ export function MediaEditorModal({
             />
 
             {/* Interactive 1–5 Star Rating */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>RATING</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>RATING</Text>
             <View
               style={[
                 styles.ratingCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.background, borderColor: colors.border },
               ]}
             >
               <View style={styles.starsRow}>
@@ -354,28 +351,26 @@ export function MediaEditorModal({
                     >
                       <Star
                         size={28}
-                        color={filled ? colors.gold : colors.border}
-                        fill={filled ? colors.gold : 'transparent'}
+                        color={filled ? colors.espresso : colors.caramel}
+                        fill={filled ? colors.espresso : 'transparent'}
                         strokeWidth={1.8}
                       />
                     </Pressable>
                   );
                 })}
               </View>
-              <Text style={[styles.ratingValue, { color: colors.textSecondary }]}>
-                {rating} / 5
-              </Text>
+              <Text style={[styles.ratingValue, { color: colors.textPrimary }]}>{rating} / 5</Text>
             </View>
 
             {/* Favorite Quote */}
             <View style={styles.quoteLabelRow}>
-              <Quote size={13} color={colors.terracotta} strokeWidth={2.2} />
-              <Text style={[styles.label, { color: colors.terracotta, marginBottom: 0 }]}>
+              <Quote size={13} color={colors.espresso} strokeWidth={2.2} />
+              <Text style={[styles.label, { color: colors.textPrimary, marginBottom: 0 }]}>
                 FAVORITE QUOTE / LINE
               </Text>
             </View>
-            <Text style={[styles.quoteSubHint, { color: colors.textMuted }]}>
-              Saved quotes appear in your Home “Daily Echo” banner and Quotes Jar.
+            <Text style={[styles.quoteSubHint, { color: colors.textSecondary }]}>
+              Saved quotes appear in your Home “Daily Quote” banner and Quotes Jar.
             </Text>
             <TextInput
               value={favoriteQuote}
@@ -387,7 +382,7 @@ export function MediaEditorModal({
               style={[
                 styles.multilineInput,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
@@ -395,7 +390,7 @@ export function MediaEditorModal({
             />
 
             {/* Optional Personal Notes */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>NOTES (OPTIONAL)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>NOTES (OPTIONAL)</Text>
             <TextInput
               value={notes}
               onChangeText={setNotes}
@@ -406,12 +401,26 @@ export function MediaEditorModal({
               style={[
                 styles.notesInput,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
               ]}
             />
+
+            {/* Full-Width Pill Save CTA */}
+            <Pressable
+              onPress={handleSavePress}
+              disabled={saving}
+              style={({ pressed }) => [
+                styles.savePillBtn,
+                { backgroundColor: colors.espresso, opacity: saving || pressed ? 0.82 : 1 },
+              ]}
+            >
+              <Text style={[styles.savePillText, { color: colors.espressoText }]}>
+                {saving ? 'Saving...' : existingItem ? 'Save Changes' : 'Save to Shelf'}
+              </Text>
+            </Pressable>
 
             {existingItem && onDelete ? (
               <Pressable
@@ -446,8 +455,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: 1,
   },
   headerSide: {
@@ -455,23 +464,11 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: '700',
-  },
-  savePill: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 999,
-    minWidth: 64,
-    alignItems: 'center',
-  },
-  saveText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
   },
   content: {
     padding: 18,
@@ -480,7 +477,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1.3,
     marginBottom: 8,
   },
   typeRow: {
@@ -495,7 +492,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 11,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
   },
   typeText: {
@@ -514,7 +511,7 @@ const styles = StyleSheet.create({
   coverThumb: {
     width: 64,
     height: 92,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   removeCoverBtn: {
     position: 'absolute',
@@ -531,7 +528,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
     paddingHorizontal: 14,
@@ -549,7 +546,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   input: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -570,7 +567,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -595,7 +592,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   multilineInput: {
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -605,21 +602,32 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   notesInput: {
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
     lineHeight: 21,
     minHeight: 82,
-    marginBottom: 24,
+    marginBottom: 22,
+  },
+  savePillBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 999,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  savePillText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     paddingVertical: 13,
   },

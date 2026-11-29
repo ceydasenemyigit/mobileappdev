@@ -104,7 +104,6 @@ export function PinSetupModal({
         return;
       }
 
-      // confirmNew
       if (completedPin !== draftNewPin) {
         setErrorMessage('PINs did not match. Please try again.');
         triggerShake();
@@ -166,7 +165,7 @@ export function PinSetupModal({
         ? 'Enter your current PIN to turn off App Lock'
         : 'Enter your existing 4-digit PIN first'
       : step === 'enterNew'
-        ? 'Choose 4 digits to protect your EchoLog archive'
+        ? 'Choose 4 digits to protect your DailyDiary archive'
         : 'Re-enter your new 4-digit PIN to confirm';
 
   const keypadRows = [
@@ -186,7 +185,6 @@ export function PinSetupModal({
         style={[styles.safeArea, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        {/* Top Bar */}
         <View style={styles.topBar}>
           <Pressable onPress={onClose} hitSlop={10}>
             <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
@@ -199,7 +197,7 @@ export function PinSetupModal({
               style={[
                 styles.emblem,
                 {
-                  backgroundColor: mode === 'disable' ? colors.dangerSoft : colors.sageSoft,
+                  backgroundColor: mode === 'disable' ? colors.dangerSoft : colors.surface,
                   borderColor: colors.border,
                 },
               ]}
@@ -207,7 +205,7 @@ export function PinSetupModal({
               {mode === 'disable' ? (
                 <ShieldOff size={26} color={colors.danger} strokeWidth={1.9} />
               ) : (
-                <ShieldCheck size={26} color={colors.sage} strokeWidth={1.9} />
+                <ShieldCheck size={26} color={colors.espresso} strokeWidth={1.9} />
               )}
             </View>
             <Text style={[styles.heading, { color: colors.textPrimary }]}>{heading}</Text>
@@ -227,9 +225,9 @@ export function PinSetupModal({
                         borderColor: errorMessage
                           ? colors.danger
                           : filled
-                            ? colors.sage
-                            : colors.border,
-                        backgroundColor: filled ? colors.sage : 'transparent',
+                            ? colors.espresso
+                            : colors.caramel,
+                        backgroundColor: filled ? colors.espresso : colors.surface,
                       },
                     ]}
                   />
@@ -253,8 +251,8 @@ export function PinSetupModal({
                     style={({ pressed }) => [
                       styles.keyButton,
                       {
-                        backgroundColor: pressed ? colors.sageSoft : colors.surface,
-                        borderColor: pressed ? colors.sage : colors.border,
+                        backgroundColor: pressed ? colors.caramel : colors.surface,
+                        borderColor: pressed ? colors.espresso : colors.border,
                       },
                     ]}
                   >
@@ -271,8 +269,8 @@ export function PinSetupModal({
                 style={({ pressed }) => [
                   styles.keyButton,
                   {
-                    backgroundColor: pressed ? colors.sageSoft : colors.surface,
-                    borderColor: pressed ? colors.sage : colors.border,
+                    backgroundColor: pressed ? colors.caramel : colors.surface,
+                    borderColor: pressed ? colors.espresso : colors.border,
                   },
                 ]}
               >
@@ -283,7 +281,7 @@ export function PinSetupModal({
                 style={({ pressed }) => [
                   styles.keyButton,
                   {
-                    backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+                    backgroundColor: pressed ? colors.caramelSoft : 'transparent',
                     borderColor: 'transparent',
                   },
                 ]}
@@ -291,7 +289,7 @@ export function PinSetupModal({
               >
                 <Delete
                   size={24}
-                  color={pin.length > 0 ? colors.textPrimary : colors.textMuted}
+                  color={pin.length > 0 ? colors.espresso : colors.textSecondary}
                   strokeWidth={1.8}
                 />
               </Pressable>
@@ -327,9 +325,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emblem: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

@@ -9,18 +9,27 @@ import React, {
 import {
   Animated,
   AppState,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Delete, Fingerprint, Lock, ScanFace, ShieldCheck } from 'lucide-react-native';
+import {
+  BookOpen,
+  Coffee,
+  Delete,
+  Fingerprint,
+  Lock,
+  ScanFace,
+  ShieldCheck,
+} from 'lucide-react-native';
 
 import { useAppTheme } from '@/theme';
 import {
   getLockSecurityConfig,
-  markPinSetupSkipped,
+  markPinPromptDisabled,
   promptBiometricAuth,
   removePinCode,
   savePinCode,
@@ -30,7 +39,7 @@ import {
 
 const PIN_LENGTH = 4;
 
-type LockMode = 'none' | 'setup' | 'unlock';
+type LockMode = 'none' | 'prompt' | 'setup' | 'unlock';
 
 interface AppLockContextValue {
   hasPin: boolean;
@@ -56,6 +65,116 @@ export function useAppLock(): AppLockContextValue {
   return ctx;
 }
 
+interface PinPromptModalProps {
+  visible: boolean;
+  onYesSetPin: () => void;
+  onRemindLater: () => void;
+  onNoThanks: () => Promise<void>;
+}
+
+function PinPromptModal({
+  visible,
+  onYesSetPin,
+  onRemindLater,
+  onNoThanks,
+}: PinPromptModalProps) {
+  const { colors } = useAppTheme();
+
+  return (
+    <Modal visible={visible} animationType="fade" onRequestClose={onRemindLater}>
+      <SafeAreaView
+        style={[styles.promptScreen, { backgroundColor: colors.background }]}
+        edges={['top', 'bottom']}
+      >
+        <View style={styles.promptInner}>
+          {/* Top Brand Stamp */}
+          <View style={styles.promptTopRow}>
+            <Text style={[styles.brandKicker, { color: colors.textSecondary }]}>
+              DAILYDIARY
+            </Text>
+          </View>
+
+          {/* Centered Minimalist Book & Coffee Emblem */}
+          <View style={styles.promptCenterBlock}>
+            <View
+              style={[
+                styles.welcomeEmblemOuter,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View
+                style={[
+                  styles.welcomeEmblemInner,
+                  { backgroundColor: colors.caramelSoft },
+                ]}
+              >
+                <BookOpen size={36} color={colors.espresso} strokeWidth={1.7} />
+              </View>
+              <View
+                style={[
+                  styles.coffeeBadge,
+                  { backgroundColor: colors.espresso, borderColor: colors.background },
+                ]}
+              >
+                <Coffee size={15} color={colors.espressoText} strokeWidth={2.1} />
+              </View>
+            </View>
+
+            <Text style={[styles.welcomeBrand, { color: colors.espresso }]}>DailyDiary</Text>
+            <Text style={[styles.promptTitle, { color: colors.textPrimary }]}>
+              Would you like to set a 4-digit PIN to lock your diary?
+            </Text>
+            <Text style={[styles.promptBody, { color: colors.textSecondary }]}>
+              Keep your daily reflections, habits, and reading notes warm and private. You can
+              always change this later in Insights.
+            </Text>
+          </View>
+
+          {/* Pill-Shaped Bottom Action Buttons */}
+          <View style={styles.promptActions}>
+            <Pressable
+              onPress={onYesSetPin}
+              style={({ pressed }) => [
+                styles.promptPrimaryBtn,
+                { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+              ]}
+            >
+              <Text style={[styles.promptPrimaryBtnText, { color: colors.espressoText }]}>
+                Yes, Set PIN
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={onRemindLater}
+              style={({ pressed }) => [
+                styles.promptSecondaryBtn,
+                {
+                  backgroundColor: pressed ? colors.caramelSoft : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.promptSecondaryBtnText, { color: colors.textPrimary }]}>
+                Remind Me Later
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={onNoThanks}
+              hitSlop={10}
+              style={({ pressed }) => [styles.promptTertiaryBtn, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={[styles.promptTertiaryBtnText, { color: colors.textSecondary }]}>
+                No, Thanks
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
 interface LockScreenProps {
   mode: 'setup' | 'unlock';
   biometricsAvailable: boolean;
@@ -63,7 +182,7 @@ interface LockScreenProps {
   biometricLabel: string;
   onUnlock: () => void;
   onSetupComplete: (pin: string) => Promise<void>;
-  onSkipSetup: () => Promise<void>;
+  onCancelSetup: () => void;
 }
 
 export function LockScreen({
@@ -73,7 +192,7 @@ export function LockScreen({
   biometricLabel,
   onUnlock,
   onSetupComplete,
-  onSkipSetup,
+  onCancelSetup,
 }: LockScreenProps) {
   const { colors } = useAppTheme();
 
@@ -103,7 +222,7 @@ export function LockScreen({
     }
     setIsBusy(true);
     setErrorMessage(null);
-    const success = await promptBiometricAuth('Unlock your EchoLog journal');
+    const success = await promptBiometricAuth('Unlock your DailyDiary journal');
     setIsBusy(false);
     if (success) {
       onUnlock();
@@ -143,7 +262,6 @@ export function LockScreen({
         return;
       }
 
-      // Setup flow
       if (setupStep === 'create') {
         setFirstPin(completedPin);
         setSetupStep('confirm');
@@ -200,14 +318,14 @@ export function LockScreen({
     mode === 'unlock'
       ? 'Welcome Back'
       : setupStep === 'create'
-        ? 'Protect Your Journal'
+        ? 'Protect Your Diary'
         : 'Confirm Your PIN';
 
   const subtitle =
     mode === 'unlock'
-      ? 'Enter your 4-digit PIN to open EchoLog'
+      ? 'Enter your 4-digit PIN to open DailyDiary'
       : setupStep === 'create'
-        ? 'Set a 4-digit PIN to keep your daily entries private'
+        ? 'Choose a 4-digit PIN to keep your pages private'
         : 'Re-enter your 4-digit PIN to confirm';
 
   const keypadRows = [
@@ -227,26 +345,24 @@ export function LockScreen({
           <View
             style={[
               styles.emblemCircle,
-              { backgroundColor: colors.sageSoft, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
             {mode === 'unlock' ? (
-              <Lock size={26} color={colors.sage} strokeWidth={1.8} />
+              <Lock size={26} color={colors.espresso} strokeWidth={1.8} />
             ) : (
-              <ShieldCheck size={28} color={colors.sage} strokeWidth={1.8} />
+              <ShieldCheck size={28} color={colors.espresso} strokeWidth={1.8} />
             )}
           </View>
 
-          <Text style={[styles.brandKicker, { color: colors.terracotta }]}>ECHOLOG</Text>
+          <Text style={[styles.brandKicker, { color: colors.textSecondary }]}>DAILYDIARY</Text>
           <Text style={[styles.heading, { color: colors.textPrimary }]}>{heading}</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
         </View>
 
         {/* PIN Dots */}
         <View style={styles.dotsSection}>
-          <Animated.View
-            style={[styles.dotsRow, { transform: [{ translateX: shakeAnim }] }]}
-          >
+          <Animated.View style={[styles.dotsRow, { transform: [{ translateX: shakeAnim }] }]}>
             {Array.from({ length: PIN_LENGTH }).map((_, index) => {
               const filled = index < pin.length;
               return (
@@ -258,9 +374,9 @@ export function LockScreen({
                       borderColor: errorMessage
                         ? colors.danger
                         : filled
-                          ? colors.sage
-                          : colors.border,
-                      backgroundColor: filled ? colors.sage : 'transparent',
+                          ? colors.espresso
+                          : colors.caramel,
+                      backgroundColor: filled ? colors.espresso : colors.surface,
                     },
                   ]}
                 />
@@ -286,8 +402,8 @@ export function LockScreen({
                   style={({ pressed }) => [
                     styles.keyButton,
                     {
-                      backgroundColor: pressed ? colors.sageSoft : colors.surface,
-                      borderColor: pressed ? colors.sage : colors.border,
+                      backgroundColor: pressed ? colors.caramel : colors.surface,
+                      borderColor: pressed ? colors.espresso : colors.border,
                     },
                   ]}
                   accessibilityRole="button"
@@ -307,14 +423,14 @@ export function LockScreen({
                 style={({ pressed }) => [
                   styles.keyButton,
                   {
-                    backgroundColor: pressed ? colors.sageSoft : 'transparent',
+                    backgroundColor: pressed ? colors.caramelSoft : 'transparent',
                     borderColor: 'transparent',
                   },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={`Unlock with ${biometricLabel}`}
               >
-                <BiometricIcon size={26} color={colors.sage} strokeWidth={1.8} />
+                <BiometricIcon size={26} color={colors.espresso} strokeWidth={1.8} />
               </Pressable>
             ) : (
               <View style={styles.keySpacer} />
@@ -325,8 +441,8 @@ export function LockScreen({
               style={({ pressed }) => [
                 styles.keyButton,
                 {
-                  backgroundColor: pressed ? colors.sageSoft : colors.surface,
-                  borderColor: pressed ? colors.sage : colors.border,
+                  backgroundColor: pressed ? colors.caramel : colors.surface,
+                  borderColor: pressed ? colors.espresso : colors.border,
                 },
               ]}
               accessibilityRole="button"
@@ -340,7 +456,7 @@ export function LockScreen({
               style={({ pressed }) => [
                 styles.keyButton,
                 {
-                  backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+                  backgroundColor: pressed ? colors.caramelSoft : 'transparent',
                   borderColor: 'transparent',
                 },
               ]}
@@ -349,7 +465,7 @@ export function LockScreen({
             >
               <Delete
                 size={24}
-                color={pin.length > 0 ? colors.textPrimary : colors.textMuted}
+                color={pin.length > 0 ? colors.espresso : colors.textSecondary}
                 strokeWidth={1.8}
               />
             </Pressable>
@@ -360,11 +476,11 @@ export function LockScreen({
         <View style={styles.footerSlot}>
           {mode === 'setup' ? (
             <Pressable
-              onPress={onSkipSetup}
+              onPress={onCancelSetup}
               hitSlop={12}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
-              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Skip for now</Text>
+              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Cancel</Text>
             </Pressable>
           ) : showBiometricKey ? (
             <Pressable
@@ -372,7 +488,7 @@ export function LockScreen({
               hitSlop={12}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
-              <Text style={[styles.skipText, { color: colors.sage }]}>
+              <Text style={[styles.skipText, { color: colors.espresso }]}>
                 Use {biometricLabel}
               </Text>
             </Pressable>
@@ -408,8 +524,8 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
     if (applyInitialLock) {
       if (config.hasPin) {
         setLockMode('unlock');
-      } else if (!config.setupSkipped) {
-        setLockMode('setup');
+      } else if (config.pinPromptStatus !== 'disabled') {
+        setLockMode('prompt');
       } else {
         setLockMode('none');
       }
@@ -444,7 +560,6 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
 
   const suppressNextLock = useCallback(() => {
     suppressNextLockRef.current = true;
-    // Safety reset in case the external sheet never backgrounds the app
     setTimeout(() => {
       suppressNextLockRef.current = false;
     }, 30000);
@@ -485,9 +600,21 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
     setLockMode('none');
   }, []);
 
-  const handleSkipSetup = useCallback(async () => {
-    await markPinSetupSkipped();
+  const handlePromptYes = useCallback(() => {
+    setLockMode('setup');
+  }, []);
+
+  const handlePromptRemindLater = useCallback(() => {
     setLockMode('none');
+  }, []);
+
+  const handlePromptNoThanks = useCallback(async () => {
+    await markPinPromptDisabled();
+    setLockMode('none');
+  }, []);
+
+  const handleCancelSetup = useCallback(() => {
+    setLockMode('prompt');
   }, []);
 
   const handleUnlock = useCallback(() => {
@@ -515,7 +642,15 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
     >
       <View style={styles.rootWrapper}>
         {children}
-        {lockMode !== 'none' ? (
+
+        <PinPromptModal
+          visible={lockMode === 'prompt'}
+          onYesSetPin={handlePromptYes}
+          onRemindLater={handlePromptRemindLater}
+          onNoThanks={handlePromptNoThanks}
+        />
+
+        {lockMode === 'setup' || lockMode === 'unlock' ? (
           <View style={StyleSheet.absoluteFill}>
             <LockScreen
               mode={lockMode}
@@ -524,7 +659,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
               biometricLabel={biometricLabel}
               onUnlock={handleUnlock}
               onSetupComplete={handleSetupComplete}
-              onSkipSetup={handleSkipSetup}
+              onCancelSetup={handleCancelSetup}
             />
           </View>
         ) : null}
@@ -540,6 +675,106 @@ const styles = StyleSheet.create({
   bootPlaceholder: {
     flex: 1,
   },
+  promptScreen: {
+    flex: 1,
+  },
+  promptInner: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  promptTopRow: {
+    alignItems: 'center',
+  },
+  promptCenterBlock: {
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
+  welcomeEmblemOuter: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    position: 'relative',
+  },
+  welcomeEmblemInner: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coffeeBadge: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  welcomeBrand: {
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    marginBottom: 14,
+  },
+  promptTitle: {
+    fontSize: 19,
+    lineHeight: 27,
+    fontWeight: '600',
+    textAlign: 'center',
+    letterSpacing: -0.2,
+    marginBottom: 10,
+    maxWidth: 310,
+  },
+  promptBody: {
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: 'center',
+    maxWidth: 290,
+  },
+  promptActions: {
+    width: '100%',
+    gap: 12,
+  },
+  promptPrimaryBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  promptPrimaryBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  promptSecondaryBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  promptSecondaryBtnText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  promptTertiaryBtn: {
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  promptTertiaryBtnText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
   overlay: {
     flex: 1,
   },
@@ -552,21 +787,21 @@ const styles = StyleSheet.create({
   },
   headerBlock: {
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 14,
   },
   emblemCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
   brandKicker: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 2.2,
+    letterSpacing: 2.4,
     marginBottom: 8,
   },
   heading: {

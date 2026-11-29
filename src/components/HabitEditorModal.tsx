@@ -19,14 +19,14 @@ import { useAppTheme } from '@/theme';
 import type { CreateHabitInput, Habit } from '@/types';
 
 const HABIT_ACCENT_COLORS = [
-  { hex: '#4A7C59', label: 'Sage' },
-  { hex: '#D97757', label: 'Terracotta' },
-  { hex: '#5B8FB9', label: 'Slate' },
-  { hex: '#9B72AA', label: 'Plum' },
-  { hex: '#E0A96D', label: 'Amber' },
-  { hex: '#5B8C85', label: 'Eucalyptus' },
-  { hex: '#B86B77', label: 'Rose' },
-  { hex: '#7D7463', label: 'Stone' },
+  { hex: '#6B4E3D', label: 'Espresso' },
+  { hex: '#9C6B4E', label: 'Cinnamon' },
+  { hex: '#B68D65', label: 'Caramel' },
+  { hex: '#8C7262', label: 'Mocha' },
+  { hex: '#7D5A4F', label: 'Cocoa' },
+  { hex: '#A67B5B', label: 'Hazelnut' },
+  { hex: '#5A4235', label: 'Dark Roast' },
+  { hex: '#C4A07A', label: 'Honey Oat' },
 ] as const;
 
 interface HabitEditorModalProps {
@@ -50,7 +50,7 @@ export function HabitEditorModal({
 
   const [name, setName] = useState('');
   const [icon, setIcon] = useState<string>('Book');
-  const [color, setColor] = useState<string>('#4A7C59');
+  const [color, setColor] = useState<string>('#6B4E3D');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function HabitEditorModal({
       } else {
         setName('');
         setIcon('Book');
-        setColor('#4A7C59');
+        setColor('#6B4E3D');
       }
     }
   }, [existingHabit, initialPreset, visible]);
@@ -125,10 +125,9 @@ export function HabitEditorModal({
       onRequestClose={onClose}
     >
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        style={[styles.safeArea, { backgroundColor: colors.surface }]}
         edges={['top', 'bottom']}
       >
-        {/* Top Bar */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable onPress={onClose} hitSlop={10} style={styles.headerSide}>
             <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
@@ -138,14 +137,7 @@ export function HabitEditorModal({
             {existingHabit ? 'Edit Habit' : 'New Habit'}
           </Text>
 
-          <Pressable
-            onPress={handleSave}
-            disabled={saving}
-            hitSlop={10}
-            style={[styles.savePill, { backgroundColor: color, opacity: saving ? 0.6 : 1 }]}
-          >
-            <Text style={styles.saveText}>{saving ? 'Saving' : 'Save'}</Text>
-          </Pressable>
+          <View style={styles.headerSide} />
         </View>
 
         <KeyboardAvoidingView
@@ -161,14 +153,14 @@ export function HabitEditorModal({
             <View
               style={[
                 styles.previewCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.background, borderColor: colors.border },
               ]}
             >
               <View style={[styles.previewBadge, { backgroundColor: color }]}>
-                <HabitIcon name={icon} size={22} color="#FFFFFF" />
+                <HabitIcon name={icon} size={22} color="#FFFDF9" />
               </View>
               <View style={styles.previewMeta}>
-                <Text style={[styles.previewKicker, { color: colors.textMuted }]}>PREVIEW</Text>
+                <Text style={[styles.previewKicker, { color: colors.textSecondary }]}>PREVIEW</Text>
                 <Text
                   numberOfLines={1}
                   style={[styles.previewTitle, { color: colors.textPrimary }]}
@@ -179,17 +171,17 @@ export function HabitEditorModal({
             </View>
 
             {/* Name Field */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>HABIT NAME</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>HABIT NAME</Text>
             <TextInput
               value={name}
               onChangeText={setName}
-              placeholder="e.g., Read 20 pages, Drink 2L water..."
+              placeholder="e.g., Read 20 pages, Morning coffee walk..."
               placeholderTextColor={colors.textMuted}
               maxLength={48}
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
@@ -197,7 +189,7 @@ export function HabitEditorModal({
             />
 
             {/* Accent Color Picker */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>ACCENT COLOR</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>ROAST TONE</Text>
             <View style={styles.colorGrid}>
               {HABIT_ACCENT_COLORS.map((swatch) => {
                 const selected = color === swatch.hex;
@@ -214,18 +206,18 @@ export function HabitEditorModal({
                     ]}
                     accessibilityLabel={`Color ${swatch.label}`}
                   >
-                    {selected ? <Check size={18} color="#FFFFFF" strokeWidth={2.8} /> : null}
+                    {selected ? <Check size={18} color="#FFFDF9" strokeWidth={2.8} /> : null}
                   </Pressable>
                 );
               })}
             </View>
 
             {/* Curated Icon Picker */}
-            <Text style={[styles.label, { color: colors.textMuted }]}>ICON</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>ICON</Text>
             <View
               style={[
                 styles.iconGridCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.background, borderColor: colors.border },
               ]}
             >
               {HABIT_ICON_PICKER_LIST.map((iconName) => {
@@ -237,8 +229,8 @@ export function HabitEditorModal({
                     style={[
                       styles.iconTile,
                       {
-                        backgroundColor: selected ? color : colors.surfaceMuted,
-                        borderColor: selected ? color : 'transparent',
+                        backgroundColor: selected ? color : colors.surface,
+                        borderColor: selected ? color : colors.border,
                       },
                     ]}
                     accessibilityLabel={`Icon ${iconName}`}
@@ -246,12 +238,26 @@ export function HabitEditorModal({
                     <HabitIcon
                       name={iconName}
                       size={20}
-                      color={selected ? '#FFFFFF' : colors.textSecondary}
+                      color={selected ? '#FFFDF9' : colors.textPrimary}
                     />
                   </Pressable>
                 );
               })}
             </View>
+
+            {/* Full-Width Pill Save CTA */}
+            <Pressable
+              onPress={handleSave}
+              disabled={saving}
+              style={({ pressed }) => [
+                styles.savePillBtn,
+                { backgroundColor: colors.espresso, opacity: saving || pressed ? 0.82 : 1 },
+              ]}
+            >
+              <Text style={[styles.savePillText, { color: colors.espressoText }]}>
+                {saving ? 'Saving...' : existingHabit ? 'Save Changes' : 'Create Habit'}
+              </Text>
+            </Pressable>
 
             {existingHabit && onDelete ? (
               <Pressable
@@ -286,8 +292,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: 1,
   },
   headerSide: {
@@ -295,23 +301,11 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: '700',
-  },
-  savePill: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 999,
-    minWidth: 64,
-    alignItems: 'center',
-  },
-  saveText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
   },
   content: {
     padding: 18,
@@ -321,7 +315,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 16,
     marginBottom: 22,
@@ -349,11 +343,11 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1.3,
     marginBottom: 10,
   },
   input: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -378,10 +372,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 14,
-    marginBottom: 26,
+    marginBottom: 24,
   },
   iconTile: {
     width: 48,
@@ -391,12 +385,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  savePillBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 999,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  savePillText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     paddingVertical: 13,
   },

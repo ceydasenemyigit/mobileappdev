@@ -9,8 +9,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { Award, Check, Flame, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react-native';
+import {
+  Award,
+  CalendarDays,
+  Check,
+  Flame,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react-native';
 
+import { HabitDetailModal } from '@/components/HabitDetailModal';
 import { HabitEditorModal } from '@/components/HabitEditorModal';
 import { HabitIcon } from '@/components/HabitIcon';
 import {
@@ -26,11 +36,11 @@ import { useAppTheme } from '@/theme';
 import type { CreateHabitInput, DateString, Habit, HabitWithStats } from '@/types';
 
 const SUGGESTED_HABITS = [
-  { name: 'Read 20 min', icon: 'Book', color: '#4A7C59' },
-  { name: 'Hydrate', icon: 'Droplets', color: '#5B8FB9' },
-  { name: 'Workout', icon: 'Dumbbell', color: '#D97757' },
-  { name: 'Deep Focus', icon: 'Brain', color: '#9B72AA' },
-  { name: 'Evening Walk', icon: 'Footprints', color: '#E0A96D' },
+  { name: 'Read 20 min', icon: 'Book', color: '#6B4E3D' },
+  { name: 'Hydrate', icon: 'Droplets', color: '#9C6B4E' },
+  { name: 'Workout', icon: 'Dumbbell', color: '#8C7262' },
+  { name: 'Deep Focus', icon: 'Brain', color: '#7D5A4F' },
+  { name: 'Evening Walk', icon: 'Footprints', color: '#B68D65' },
 ] as const;
 
 interface DayCellInfo {
@@ -38,11 +48,16 @@ interface DayCellInfo {
   dayNumber: string;
   weekdayInitial: string;
   isToday: boolean;
+  isFuture: boolean;
 }
 
-function buildRecentDays(today: DateString, count: number): DayCellInfo[] {
+/**
+ * Builds the 14-day rolling window centered around Today:
+ * Previous 7 days (-7..-1), Today (0), and Next 6 days (+1..+6).
+ */
+function buildRolling14DayWindow(today: DateString): DayCellInfo[] {
   const days: DayCellInfo[] = [];
-  for (let offset = -(count - 1); offset <= 0; offset += 1) {
+  for (let offset = -7; offset <= 6; offset += 1) {
     const date = addDaysToDateString(today, offset);
     const [y, m, d] = date.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
@@ -52,6 +67,7 @@ function buildRecentDays(today: DateString, count: number): DayCellInfo[] {
       dayNumber: String(d),
       weekdayInitial: weekday,
       isToday: offset === 0,
+      isFuture: offset > 0,
     });
   }
   return days;
@@ -60,11 +76,12 @@ function buildRecentDays(today: DateString, count: number): DayCellInfo[] {
 export default function HabitsScreen() {
   const { colors } = useAppTheme();
   const today = useMemo(() => getTodayDateString(), []);
-  const recent14Days = useMemo(() => buildRecentDays(today, 14), [today]);
+  const rollingWindow = useMemo(() => buildRolling14DayWindow(today), [today]);
 
   const [habits, setHabits] = useState<HabitWithStats[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
+  const [selectedDetailHabitId, setSelectedDetailHabitId] = useState<number | null>(null);
   const [presetDraft, setPresetDraft] = useState<{
     name: string;
     icon: string;
@@ -80,6 +97,11 @@ export default function HabitsScreen() {
     useCallback(() => {
       loadHabits();
     }, [loadHabits])
+  );
+
+  const selectedDetailHabit = useMemo(
+    () => habits.find((h) => h.id === selectedDetailHabitId) ?? null,
+    [habits, selectedDetailHabitId]
   );
 
   const handleOpenCreate = (preset?: { name: string; icon: string; color: string }) => {
@@ -104,6 +126,9 @@ export default function HabitsScreen() {
   };
 
   const handleDeleteHabit = async (id: number) => {
+    if (selectedDetailHabitId === id) {
+      setSelectedDetailHabitId(null);
+    }
     await deleteHabit(id);
     await loadHabits();
   };
@@ -120,11 +145,18 @@ export default function HabitsScreen() {
   };
 
   const handleToggleDate = async (habitId: number, date: DateString) => {
+    if (date > today) {
+      return;
+    }
     await toggleHabitLog(habitId, date);
     await loadHabits();
   };
 
   const completedTodayCount = habits.filter((h) => h.completedToday).length;
+  const pastAndTodayDays = useMemo(
+    () => rollingWindow.filter((d) => !d.isFuture),
+    [rollingWindow]
+  );
 
   return (
     <SafeAreaView
@@ -137,36 +169,44 @@ export default function HabitsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Editorial Header */}
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.kicker, { color: colors.terracotta }]}>DAILY RITUALS</Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Habit Tracker</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {habits.length > 0
-                ? `${completedTodayCount} of ${habits.length} completed today`
-                : 'Build quiet consistency, one day at a time'}
-            </Text>
-          </View>
+        <View style={styles.headerBlock}>
+          <Text style={[styles.kicker, { color: colors.textSecondary }]}>DAILY RITUALS</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Habit Tracker</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            {habits.length > 0
+              ? `${completedTodayCount} of ${habits.length} completed today`
+              : 'Build quiet consistency, one cup and one day at a time'}
+          </Text>
+        </View>
 
+        {/* Full-Width Pill Primary Add CTA when habits exist */}
+        {habits.length > 0 ? (
           <Pressable
             onPress={() => handleOpenCreate()}
             style={({ pressed }) => [
-              styles.addButton,
-              { backgroundColor: colors.sage, opacity: pressed ? 0.85 : 1 },
+              styles.primaryFullPillBtn,
+              { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
             ]}
             accessibilityLabel="Add new habit"
           >
-            <Plus size={22} color="#FFFFFF" strokeWidth={2.4} />
+            <Plus size={18} color={colors.espressoText} strokeWidth={2.4} />
+            <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+              Add New Habit
+            </Text>
           </Pressable>
-        </View>
+        ) : null}
 
         {/* Habit Cards List */}
         {habits.length > 0 ? (
           <View style={styles.cardsColumn}>
             {habits.map((habit) => {
               const completedSet = new Set(habit.completedDates);
-              const last14Completed = recent14Days.filter((d) => completedSet.has(d.date)).length;
-              const consistencyPct = Math.round((last14Completed / recent14Days.length) * 100);
+              const recentDoneCount = pastAndTodayDays.filter((d) =>
+                completedSet.has(d.date)
+              ).length;
+              const consistencyPct = Math.round(
+                (recentDoneCount / pastAndTodayDays.length) * 100
+              );
 
               return (
                 <View
@@ -176,16 +216,44 @@ export default function HabitsScreen() {
                     { backgroundColor: colors.surface, borderColor: colors.border },
                   ]}
                 >
-                  {/* Top Row: Icon, Title, Edit/Delete, Today Toggle */}
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.habitIdentity}>
+                  {/* Capsule Habit Row with Square Rounded Espresso Checkbox on the Left */}
+                  <View
+                    style={[
+                      styles.habitCapsuleRow,
+                      { backgroundColor: colors.background, borderColor: colors.border },
+                    ]}
+                  >
+                    <Pressable
+                      onPress={() => handleToggleDate(habit.id, today)}
+                      style={[
+                        styles.squareCheckbox,
+                        {
+                          backgroundColor: habit.completedToday ? colors.espresso : colors.surface,
+                          borderColor: habit.completedToday ? colors.espresso : colors.caramel,
+                        },
+                      ]}
+                      accessibilityLabel={`Toggle ${habit.name} for today`}
+                    >
+                      {habit.completedToday ? (
+                        <Check size={14} color={colors.espressoText} strokeWidth={2.8} />
+                      ) : null}
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => setSelectedDetailHabitId(habit.id)}
+                      style={({ pressed }) => [
+                        styles.habitIdentity,
+                        { opacity: pressed ? 0.72 : 1 },
+                      ]}
+                      accessibilityLabel={`Open monthly calendar for ${habit.name}`}
+                    >
                       <View
                         style={[
                           styles.iconBadge,
-                          { backgroundColor: `${habit.color}20`, borderColor: `${habit.color}40` },
+                          { backgroundColor: colors.surface, borderColor: colors.border },
                         ]}
                       >
-                        <HabitIcon name={habit.icon} size={20} color={habit.color} />
+                        <HabitIcon name={habit.icon} size={17} color={habit.color} />
                       </View>
                       <View style={styles.habitTextBlock}>
                         <Text
@@ -194,82 +262,63 @@ export default function HabitsScreen() {
                         >
                           {habit.name}
                         </Text>
-                        <Text style={[styles.habitRate, { color: colors.textMuted }]}>
-                          {consistencyPct}% over last 14 days
-                        </Text>
+                        <View style={styles.habitSubRow}>
+                          <CalendarDays size={11} color={colors.textSecondary} />
+                          <Text style={[styles.habitRate, { color: colors.textSecondary }]}>
+                            {consistencyPct}% past 8d · Calendar
+                          </Text>
+                        </View>
                       </View>
-                    </View>
+                    </Pressable>
 
                     <View style={styles.cardActionCluster}>
                       <Pressable
                         onPress={() => handleOpenEdit(habit)}
                         hitSlop={8}
-                        style={[
-                          styles.smallIconBtn,
-                          { backgroundColor: colors.surfaceMuted },
-                        ]}
+                        style={[styles.smallIconBtn, { backgroundColor: colors.surface }]}
                         accessibilityLabel={`Edit ${habit.name}`}
                       >
-                        <Pencil size={14} color={colors.textSecondary} />
+                        <Pencil size={13} color={colors.textSecondary} />
                       </Pressable>
 
                       <Pressable
                         onPress={() => confirmDeleteHabit(habit)}
                         hitSlop={8}
-                        style={[
-                          styles.smallIconBtn,
-                          { backgroundColor: colors.surfaceMuted },
-                        ]}
+                        style={[styles.smallIconBtn, { backgroundColor: colors.surface }]}
                         accessibilityLabel={`Delete ${habit.name}`}
                       >
-                        <Trash2 size={14} color={colors.textSecondary} />
-                      </Pressable>
-
-                      <Pressable
-                        onPress={() => handleToggleDate(habit.id, today)}
-                        style={({ pressed }) => [
-                          styles.todayToggleBtn,
-                          {
-                            backgroundColor: habit.completedToday ? habit.color : colors.background,
-                            borderColor: habit.completedToday ? habit.color : colors.border,
-                            opacity: pressed ? 0.85 : 1,
-                          },
-                        ]}
-                        accessibilityLabel={`Toggle ${habit.name} for today`}
-                      >
-                        <Check
-                          size={18}
-                          color={habit.completedToday ? '#FFFFFF' : colors.textMuted}
-                          strokeWidth={2.6}
-                        />
+                        <Trash2 size={13} color={colors.textSecondary} />
                       </Pressable>
                     </View>
                   </View>
 
-                  {/* Streak Stats */}
-                  <View style={styles.statsRow}>
+                  {/* Warm Caramel Habit Summary Tiles */}
+                  <Pressable
+                    onPress={() => setSelectedDetailHabitId(habit.id)}
+                    style={styles.statsRow}
+                  >
                     <View
                       style={[
-                        styles.statPill,
-                        { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+                        styles.statTile,
+                        { backgroundColor: colors.caramelSoft, borderColor: colors.border },
                       ]}
                     >
-                      <Flame size={14} color={habit.color} strokeWidth={2.2} />
+                      <Flame size={14} color={colors.espresso} strokeWidth={2.2} />
                       <Text style={[styles.statValue, { color: colors.textPrimary }]}>
                         {habit.currentStreak}
                       </Text>
                       <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                        {habit.currentStreak === 1 ? 'day current' : 'days current'}
+                        {habit.currentStreak === 1 ? 'day streak' : 'days streak'}
                       </Text>
                     </View>
 
                     <View
                       style={[
-                        styles.statPill,
-                        { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+                        styles.statTile,
+                        { backgroundColor: colors.caramelSoft, borderColor: colors.border },
                       ]}
                     >
-                      <Award size={14} color={colors.gold} strokeWidth={2.2} />
+                      <Award size={14} color={colors.espresso} strokeWidth={2.2} />
                       <Text style={[styles.statValue, { color: colors.textPrimary }]}>
                         {habit.bestStreak}
                       </Text>
@@ -277,99 +326,123 @@ export default function HabitsScreen() {
                         best streak
                       </Text>
                     </View>
-                  </View>
+                  </Pressable>
 
-                  {/* Interactive 14-Day Mini Consistency Grid (2 rows × 7 days) */}
+                  {/* 14-Day Rolling Window: Row 1 = Past 7 days | Row 2 = Today + Next 6 days */}
                   <View style={[styles.gridContainer, { borderTopColor: colors.border }]}>
                     <View style={styles.gridHeaderRow}>
-                      <Text style={[styles.gridTitle, { color: colors.textMuted }]}>
-                        LAST 14 DAYS · TAP ANY DAY TO TOGGLE
+                      <Text style={[styles.gridTitle, { color: colors.textSecondary }]}>
+                        PAST 7 DAYS · TODAY · NEXT 6 DAYS
                       </Text>
-                      <Text style={[styles.gridFraction, { color: colors.textSecondary }]}>
-                        {last14Completed}/14
+                      <Text style={[styles.gridFraction, { color: colors.textPrimary }]}>
+                        {recentDoneCount}/{pastAndTodayDays.length}
                       </Text>
                     </View>
 
-                    {[recent14Days.slice(0, 7), recent14Days.slice(7, 14)].map((weekRow, rowIdx) => (
-                      <View key={rowIdx} style={styles.gridWeekRow}>
-                        {weekRow.map((day) => {
-                          const done = completedSet.has(day.date);
-                          return (
-                            <Pressable
-                              key={day.date}
-                              onPress={() => handleToggleDate(habit.id, day.date)}
-                              style={({ pressed }) => [
-                                styles.daySquare,
-                                {
-                                  backgroundColor: done ? habit.color : colors.surfaceMuted,
-                                  borderColor: day.isToday
-                                    ? done
-                                      ? colors.textPrimary
-                                      : habit.color
-                                    : done
-                                      ? habit.color
-                                      : colors.border,
-                                  borderWidth: day.isToday ? 1.8 : 1,
-                                  opacity: pressed ? 0.78 : 1,
-                                },
-                              ]}
-                              accessibilityLabel={`${habit.name} on ${day.date}`}
-                            >
-                              <Text
-                                style={[
-                                  styles.dayWeekday,
+                    {[rollingWindow.slice(0, 7), rollingWindow.slice(7, 14)].map(
+                      (weekRow, rowIdx) => (
+                        <View key={rowIdx} style={styles.gridWeekRow}>
+                          {weekRow.map((day) => {
+                            const done = completedSet.has(day.date);
+                            return (
+                              <Pressable
+                                key={day.date}
+                                disabled={day.isFuture}
+                                onPress={() => handleToggleDate(habit.id, day.date)}
+                                style={({ pressed }) => [
+                                  styles.daySquare,
                                   {
-                                    color: done ? 'rgba(255,255,255,0.82)' : colors.textMuted,
+                                    backgroundColor: done
+                                      ? habit.color
+                                      : day.isToday
+                                        ? colors.caramelSoft
+                                        : day.isFuture
+                                          ? 'transparent'
+                                          : colors.background,
+                                    borderColor: day.isToday
+                                      ? colors.espresso
+                                      : done
+                                        ? habit.color
+                                        : colors.border,
+                                    borderWidth: day.isToday ? 2 : 1,
+                                    borderStyle: day.isFuture ? 'dashed' : 'solid',
+                                    opacity: day.isFuture ? 0.36 : pressed ? 0.78 : 1,
                                   },
                                 ]}
+                                accessibilityLabel={`${habit.name} on ${day.date}${day.isToday ? ' (Today)' : day.isFuture ? ' (Upcoming)' : ''}`}
                               >
-                                {day.weekdayInitial}
-                              </Text>
-                              <Text
-                                style={[
-                                  styles.dayNum,
-                                  { color: done ? '#FFFFFF' : colors.textPrimary },
-                                ]}
-                              >
-                                {day.dayNumber}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    ))}
+                                {day.isToday ? (
+                                  <View
+                                    style={[
+                                      styles.todayDot,
+                                      { backgroundColor: done ? '#FFFDF9' : colors.espresso },
+                                    ]}
+                                  />
+                                ) : null}
+                                <Text
+                                  style={[
+                                    styles.dayWeekday,
+                                    {
+                                      color: done ? 'rgba(255,253,249,0.85)' : colors.textSecondary,
+                                    },
+                                  ]}
+                                >
+                                  {day.weekdayInitial}
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.dayNum,
+                                    {
+                                      color: done
+                                        ? '#FFFDF9'
+                                        : day.isFuture
+                                          ? colors.textMuted
+                                          : colors.textPrimary,
+                                    },
+                                  ]}
+                                >
+                                  {day.dayNumber}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      )
+                    )}
                   </View>
                 </View>
               );
             })}
           </View>
         ) : (
-          /* Warm Editorial Empty State with Quick-Start Suggestions */
+          /* Cozy Coffee Empty State with Quick-Start Presets */
           <View
             style={[
               styles.emptyCard,
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View style={[styles.emptyIconCircle, { backgroundColor: colors.sageSoft }]}>
-              <Sparkles size={24} color={colors.sage} strokeWidth={1.8} />
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.caramelSoft }]}>
+              <Sparkles size={24} color={colors.espresso} strokeWidth={1.8} />
             </View>
             <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
               Start Your First Ritual
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-              Track gentle daily habits and watch your consistency grow alongside your journal.
+              Track gentle daily habits and watch your consistency grow alongside your diary.
             </Text>
 
             <Pressable
               onPress={() => handleOpenCreate()}
-              style={[styles.emptyCtaBtn, { backgroundColor: colors.sage }]}
+              style={[styles.primaryFullPillBtn, { backgroundColor: colors.espresso, marginBottom: 22 }]}
             >
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.4} />
-              <Text style={styles.emptyCtaText}>Create a Habit</Text>
+              <Plus size={17} color={colors.espressoText} strokeWidth={2.4} />
+              <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+                Create a Habit
+              </Text>
             </Pressable>
 
-            <Text style={[styles.suggestionsLabel, { color: colors.textMuted }]}>
+            <Text style={[styles.suggestionsLabel, { color: colors.textSecondary }]}>
               OR QUICK-START WITH A PRESET
             </Text>
             <View style={styles.suggestionsWrap}>
@@ -393,6 +466,13 @@ export default function HabitsScreen() {
         )}
       </ScrollView>
 
+      <HabitDetailModal
+        habit={selectedDetailHabit}
+        onClose={() => setSelectedDetailHabitId(null)}
+        onToggleDate={handleToggleDate}
+        onEdit={handleOpenEdit}
+      />
+
       <HabitEditorModal
         visible={modalVisible}
         existingHabit={editingHabit}
@@ -414,14 +494,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 36,
+    paddingTop: 12,
+    paddingBottom: 38,
     gap: 16,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  headerBlock: {
     paddingHorizontal: 2,
   },
   kicker: {
@@ -439,38 +516,55 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 2,
   },
-  addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  primaryFullPillBtn: {
+    width: '100%',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 999,
+  },
+  primaryFullPillBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
   cardsColumn: {
     gap: 14,
   },
   habitCard: {
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 16,
-    gap: 14,
+    padding: 15,
+    gap: 12,
   },
-  cardTopRow: {
+  habitCapsuleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+  },
+  squareCheckbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 1.8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   habitIdentity: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     flex: 1,
   },
   iconBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -479,31 +573,29 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   habitName: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
-  habitRate: {
-    fontSize: 12,
+  habitSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     marginTop: 2,
+  },
+  habitRate: {
+    fontSize: 11,
+    fontWeight: '500',
   },
   cardActionCluster: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
   },
   smallIconBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  todayToggleBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1.5,
+    width: 28,
+    height: 28,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -511,14 +603,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
-  statPill: {
+  statTile: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
     borderWidth: 1,
   },
   statValue: {
@@ -555,10 +647,19 @@ const styles = StyleSheet.create({
   },
   daySquare: {
     flex: 1,
-    height: 42,
+    height: 44,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  todayDot: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   dayWeekday: {
     fontSize: 9,
@@ -570,16 +671,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   emptyCard: {
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 24,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 4,
   },
   emptyIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -595,20 +696,6 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     maxWidth: 270,
     marginBottom: 18,
-  },
-  emptyCtaBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 999,
-    marginBottom: 22,
-  },
-  emptyCtaText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
   },
   suggestionsLabel: {
     fontSize: 10,
@@ -626,7 +713,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,

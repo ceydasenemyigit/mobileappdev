@@ -14,12 +14,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { router, useFocusEffect } from 'expo-router';
 import {
+  BookOpen,
   BookOpenText,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Circle,
   Feather,
   Pencil,
   Plus,
@@ -153,7 +152,6 @@ export default function HomeScreen() {
   };
 
   const handleToggleHabit = async (habitId: number) => {
-    // Optimistic UI update
     setCompletedHabitIds((prev) => {
       const next = new Set(prev);
       if (next.has(habitId)) {
@@ -208,7 +206,6 @@ export default function HomeScreen() {
     loadMonthData(visibleMonth.year, visibleMonth.month);
   };
 
-  // Multi-dot calendar markers
   const markedDates = useMemo(() => {
     const marks: Record<
       string,
@@ -223,13 +220,25 @@ export default function HomeScreen() {
     Object.values(monthSummaries).forEach((summary) => {
       const dots: Array<{ key: string; color: string; selectedDotColor?: string }> = [];
       if (summary.hasJournal) {
-        dots.push({ key: 'journal', color: colors.terracotta, selectedDotColor: '#FFFFFF' });
+        dots.push({
+          key: 'journal',
+          color: colors.espresso,
+          selectedDotColor: colors.espressoText,
+        });
       }
       if (summary.completedHabitCount > 0) {
-        dots.push({ key: 'habit', color: colors.sage, selectedDotColor: '#FFFFFF' });
+        dots.push({
+          key: 'habit',
+          color: colors.caramel,
+          selectedDotColor: colors.espressoText,
+        });
       }
       if (summary.todoCount > 0 || summary.mediaCount > 0) {
-        dots.push({ key: 'todo', color: colors.gold, selectedDotColor: '#FFFFFF' });
+        dots.push({
+          key: 'todo',
+          color: colors.mocha,
+          selectedDotColor: colors.espressoText,
+        });
       }
       if (dots.length > 0) {
         marks[summary.date] = { dots };
@@ -239,24 +248,25 @@ export default function HomeScreen() {
     marks[selectedDate] = {
       ...(marks[selectedDate] ?? {}),
       selected: true,
-      selectedColor: colors.sage,
-      selectedTextColor: '#FFFFFF',
+      selectedColor: colors.espresso,
+      selectedTextColor: colors.espressoText,
     };
 
     return marks;
-  }, [colors.gold, colors.sage, colors.terracotta, monthSummaries, selectedDate]);
+  }, [colors.caramel, colors.espresso, colors.espressoText, colors.mocha, monthSummaries, selectedDate]);
 
   const calendarTheme = useMemo(
     () => ({
       backgroundColor: colors.surface,
       calendarBackground: colors.surface,
-      textSectionTitleColor: colors.textMuted,
-      selectedDayBackgroundColor: colors.sage,
-      selectedDayTextColor: '#FFFFFF',
-      todayTextColor: colors.terracotta,
+      textSectionTitleColor: colors.textSecondary,
+      selectedDayBackgroundColor: colors.espresso,
+      selectedDayTextColor: colors.espressoText,
+      todayTextColor: colors.espresso,
+      todayBackgroundColor: colors.caramelSoft,
       dayTextColor: colors.textPrimary,
       textDisabledColor: colors.textMuted,
-      arrowColor: colors.sage,
+      arrowColor: colors.espresso,
       monthTextColor: colors.textPrimary,
       textDayFontWeight: '500' as const,
       textMonthFontWeight: '700' as const,
@@ -292,7 +302,12 @@ export default function HomeScreen() {
           {/* Editorial Header */}
           <View style={styles.topHeader}>
             <View>
-              <Text style={[styles.brandKicker, { color: colors.terracotta }]}>ECHOLOG</Text>
+              <View style={styles.brandRow}>
+                <BookOpen size={13} color={colors.espresso} strokeWidth={2.2} />
+                <Text style={[styles.brandKicker, { color: colors.textSecondary }]}>
+                  DAILYDIARY
+                </Text>
+              </View>
               <Text style={[styles.dateTitle, { color: colors.textPrimary }]}>
                 {formatDisplayDate(selectedDate)}
               </Text>
@@ -304,10 +319,10 @@ export default function HomeScreen() {
                   onPress={handleJumpToday}
                   style={[
                     styles.todayPill,
-                    { backgroundColor: colors.sageSoft, borderColor: colors.sage },
+                    { backgroundColor: colors.espresso },
                   ]}
                 >
-                  <Text style={[styles.todayPillText, { color: colors.sage }]}>Today</Text>
+                  <Text style={[styles.todayPillText, { color: colors.espressoText }]}>Today</Text>
                 </Pressable>
               ) : null}
 
@@ -320,9 +335,9 @@ export default function HomeScreen() {
                 accessibilityLabel={calendarExpanded ? 'Collapse calendar' : 'Expand calendar'}
               >
                 {calendarExpanded ? (
-                  <ChevronUp size={18} color={colors.textSecondary} />
+                  <ChevronUp size={18} color={colors.espresso} />
                 ) : (
-                  <ChevronDown size={18} color={colors.textSecondary} />
+                  <ChevronDown size={18} color={colors.espresso} />
                 )}
               </Pressable>
             </View>
@@ -348,19 +363,18 @@ export default function HomeScreen() {
                 enableSwipeMonths
               />
 
-              {/* Subtle Dot Legend */}
               <View style={[styles.legendRow, { borderTopColor: colors.border }]}>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.terracotta }]} />
-                  <Text style={[styles.legendText, { color: colors.textMuted }]}>Diary</Text>
+                  <View style={[styles.legendDot, { backgroundColor: colors.espresso }]} />
+                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Diary</Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.sage }]} />
-                  <Text style={[styles.legendText, { color: colors.textMuted }]}>Habits</Text>
+                  <View style={[styles.legendDot, { backgroundColor: colors.caramel }]} />
+                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Habits</Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: colors.gold }]} />
-                  <Text style={[styles.legendText, { color: colors.textMuted }]}>Tasks</Text>
+                  <View style={[styles.legendDot, { backgroundColor: colors.mocha }]} />
+                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Tasks</Text>
                 </View>
               </View>
             </View>
@@ -371,18 +385,18 @@ export default function HomeScreen() {
             style={[
               styles.quoteBanner,
               {
-                backgroundColor: isDark ? colors.surface : '#F6F2EA',
+                backgroundColor: colors.surface,
                 borderColor: colors.border,
               },
             ]}
           >
-            <View style={[styles.quoteAccentBar, { backgroundColor: colors.terracotta }]} />
+            <View style={[styles.quoteAccentBar, { backgroundColor: colors.caramel }]} />
             <View style={styles.quoteBody}>
               <View style={styles.quoteHeaderRow}>
                 <View style={styles.quoteLabelRow}>
-                  <Quote size={13} color={colors.terracotta} strokeWidth={2.2} />
-                  <Text style={[styles.kickerLabel, { color: colors.terracotta }]}>
-                    DAILY ECHO
+                  <Quote size={13} color={colors.espresso} strokeWidth={2.2} />
+                  <Text style={[styles.kickerLabel, { color: colors.textSecondary }]}>
+                    DAILY QUOTE
                   </Text>
                 </View>
 
@@ -392,7 +406,7 @@ export default function HomeScreen() {
                     hitSlop={10}
                     accessibilityLabel="Shuffle daily quote"
                   >
-                    <RefreshCw size={14} color={colors.textMuted} />
+                    <RefreshCw size={14} color={colors.textSecondary} />
                   </Pressable>
                 ) : null}
               </View>
@@ -411,7 +425,7 @@ export default function HomeScreen() {
                   <Text style={[styles.quoteText, { color: colors.textPrimary }]}>
                     “Small pages written honestly become the map of a well-lived year.”
                   </Text>
-                  <Text style={[styles.quoteAttribution, { color: colors.textMuted }]}>
+                  <Text style={[styles.quoteAttribution, { color: colors.textSecondary }]}>
                     Save favorite quotes on your Media Shelf to see them here.
                   </Text>
                 </>
@@ -425,7 +439,7 @@ export default function HomeScreen() {
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
                 Quick Habits
               </Text>
-              <Text style={[styles.sectionMeta, { color: colors.textMuted }]}>
+              <Text style={[styles.sectionMeta, { color: colors.textSecondary }]}>
                 {habits.length > 0
                   ? `${completedHabitIds.size}/${habits.length} done`
                   : 'Daily rituals'}
@@ -447,27 +461,36 @@ export default function HomeScreen() {
                       style={({ pressed }) => [
                         styles.habitPill,
                         {
-                          backgroundColor: done ? habit.color : colors.surface,
-                          borderColor: done ? habit.color : colors.border,
-                          opacity: pressed ? 0.85 : 1,
+                          backgroundColor: done ? colors.espresso : colors.surface,
+                          borderColor: done ? colors.espresso : colors.border,
+                          opacity: pressed ? 0.86 : 1,
                         },
                       ]}
                     >
-                      <HabitIcon
-                        name={habit.icon}
-                        size={16}
-                        color={done ? '#FFFFFF' : habit.color}
-                      />
+                      <View
+                        style={[
+                          styles.miniCheckbox,
+                          {
+                            backgroundColor: done ? colors.espressoText : colors.background,
+                            borderColor: done ? colors.espressoText : colors.caramel,
+                          },
+                        ]}
+                      >
+                        {done ? (
+                          <Check size={11} color={colors.espresso} strokeWidth={3} />
+                        ) : (
+                          <HabitIcon name={habit.icon} size={11} color={colors.espresso} />
+                        )}
+                      </View>
                       <Text
                         numberOfLines={1}
                         style={[
                           styles.habitPillText,
-                          { color: done ? '#FFFFFF' : colors.textPrimary },
+                          { color: done ? colors.espressoText : colors.textPrimary },
                         ]}
                       >
                         {habit.name}
                       </Text>
-                      {done ? <Check size={14} color="#FFFFFF" strokeWidth={2.5} /> : null}
                     </Pressable>
                   );
                 })}
@@ -480,7 +503,9 @@ export default function HomeScreen() {
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <CheckCircle2 size={18} color={colors.sage} strokeWidth={1.8} />
+                <View style={[styles.miniCheckbox, { borderColor: colors.caramel }]}>
+                  <Plus size={11} color={colors.espresso} strokeWidth={2.5} />
+                </View>
                 <Text style={[styles.emptyStripText, { color: colors.textSecondary }]}>
                   No habits yet — tap to set up your daily rituals
                 </Text>
@@ -488,7 +513,7 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* B. Daily To-Do Checklist ("Tasks") */}
+          {/* B. Daily To-Do Checklist ("Tasks") — Rounded Capsule Rows with Espresso Checkboxes */}
           <View
             style={[
               styles.card,
@@ -498,8 +523,8 @@ export default function HomeScreen() {
             <View style={styles.cardHeaderRow}>
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Tasks</Text>
               {todos.length > 0 ? (
-                <View style={[styles.countPill, { backgroundColor: colors.sageSoft }]}>
-                  <Text style={[styles.countPillText, { color: colors.sage }]}>
+                <View style={[styles.countPill, { backgroundColor: colors.caramelSoft }]}>
+                  <Text style={[styles.countPillText, { color: colors.espresso }]}>
                     {completedTodosCount}/{todos.length} done
                   </Text>
                 </View>
@@ -528,14 +553,14 @@ export default function HomeScreen() {
                 style={[
                   styles.todoAddBtn,
                   {
-                    backgroundColor: newTodoText.trim() ? colors.sage : colors.surfaceMuted,
+                    backgroundColor: newTodoText.trim() ? colors.espresso : colors.caramelSoft,
                   },
                 ]}
                 accessibilityLabel="Add task"
               >
                 <Plus
                   size={18}
-                  color={newTodoText.trim() ? '#FFFFFF' : colors.textMuted}
+                  color={newTodoText.trim() ? colors.espressoText : colors.textSecondary}
                   strokeWidth={2.4}
                 />
               </Pressable>
@@ -543,32 +568,38 @@ export default function HomeScreen() {
 
             {todos.length > 0 ? (
               <View style={styles.todoList}>
-                {todos.map((item, idx) => (
+                {todos.map((item) => (
                   <View
                     key={item.id}
                     style={[
-                      styles.todoRow,
-                      idx < todos.length - 1 && {
-                        borderBottomWidth: StyleSheet.hairlineWidth,
-                        borderBottomColor: colors.border,
-                      },
+                      styles.todoCapsuleRow,
+                      { backgroundColor: colors.background, borderColor: colors.border },
                     ]}
                   >
                     <Pressable
                       onPress={() => handleToggleTodo(item.id)}
                       style={styles.todoTapArea}
                     >
-                      {item.is_completed ? (
-                        <CheckCircle2 size={20} color={colors.sage} strokeWidth={2.1} />
-                      ) : (
-                        <Circle size={20} color={colors.textMuted} strokeWidth={1.8} />
-                      )}
+                      <View
+                        style={[
+                          styles.squareCheckbox,
+                          {
+                            backgroundColor: item.is_completed ? colors.espresso : colors.surface,
+                            borderColor: item.is_completed ? colors.espresso : colors.caramel,
+                          },
+                        ]}
+                      >
+                        {item.is_completed ? (
+                          <Check size={13} color={colors.espressoText} strokeWidth={2.8} />
+                        ) : null}
+                      </View>
                       <Text
                         style={[
                           styles.todoText,
                           {
-                            color: item.is_completed ? colors.textMuted : colors.textPrimary,
+                            color: item.is_completed ? colors.textSecondary : colors.textPrimary,
                             textDecorationLine: item.is_completed ? 'line-through' : 'none',
+                            opacity: item.is_completed ? 0.72 : 1,
                           },
                         ]}
                       >
@@ -582,13 +613,13 @@ export default function HomeScreen() {
                       style={styles.todoDeleteBtn}
                       accessibilityLabel="Delete task"
                     >
-                      <Trash2 size={15} color={colors.textMuted} />
+                      <Trash2 size={15} color={colors.textSecondary} />
                     </Pressable>
                   </View>
                 ))}
               </View>
             ) : (
-              <Text style={[styles.emptyHintText, { color: colors.textMuted }]}>
+              <Text style={[styles.emptyHintText, { color: colors.textSecondary }]}>
                 Nothing on your list for this date yet.
               </Text>
             )}
@@ -604,20 +635,17 @@ export default function HomeScreen() {
           >
             <View style={styles.cardHeaderRow}>
               <View style={styles.journalTitleCluster}>
-                <BookOpenText size={18} color={colors.terracotta} strokeWidth={2} />
+                <BookOpenText size={18} color={colors.espresso} strokeWidth={2} />
                 <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>My Day</Text>
               </View>
 
               {journalEntry ? (
                 <Pressable
                   onPress={() => setEditorVisible(true)}
-                  style={[
-                    styles.editPill,
-                    { backgroundColor: colors.terracottaSoft },
-                  ]}
+                  style={[styles.editPill, { backgroundColor: colors.caramelSoft }]}
                 >
-                  <Pencil size={13} color={colors.terracotta} strokeWidth={2.2} />
-                  <Text style={[styles.editPillText, { color: colors.terracotta }]}>Edit</Text>
+                  <Pencil size={13} color={colors.espresso} strokeWidth={2.2} />
+                  <Text style={[styles.editPillText, { color: colors.espresso }]}>Edit</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -629,13 +657,13 @@ export default function HomeScreen() {
                     <View
                       style={[
                         styles.moodBadge,
-                        { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+                        { backgroundColor: colors.background, borderColor: colors.border },
                       ]}
                     >
                       <View
                         style={[styles.moodDot, { backgroundColor: activeMoodOption.color }]}
                       />
-                      <Text style={[styles.moodBadgeText, { color: colors.textSecondary }]}>
+                      <Text style={[styles.moodBadgeText, { color: colors.textPrimary }]}>
                         Mood {activeMoodOption.value}/5 · {activeMoodOption.label}
                       </Text>
                     </View>
@@ -669,15 +697,17 @@ export default function HomeScreen() {
                 <Pressable
                   onPress={() => setEditorVisible(true)}
                   style={({ pressed }) => [
-                    styles.writeJournalBtn,
+                    styles.primaryFullPillBtn,
                     {
-                      backgroundColor: colors.terracotta,
+                      backgroundColor: colors.espresso,
                       opacity: pressed ? 0.88 : 1,
                     },
                   ]}
                 >
-                  <Feather size={16} color="#FFFFFF" strokeWidth={2.2} />
-                  <Text style={styles.writeJournalBtnText}>Write Today’s Entry</Text>
+                  <Feather size={16} color={colors.espressoText} strokeWidth={2.2} />
+                  <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+                    Write Today’s Entry
+                  </Text>
                 </Pressable>
               </View>
             )}
@@ -706,8 +736,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 36,
+    paddingTop: 12,
+    paddingBottom: 38,
     gap: 16,
   },
   topHeader: {
@@ -716,11 +746,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 2,
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
   brandKicker: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 2,
-    marginBottom: 2,
   },
   dateTitle: {
     fontSize: 24,
@@ -733,31 +768,30 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   todayPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: 999,
-    borderWidth: 1,
   },
   todayPillText: {
     fontSize: 12,
     fontWeight: '700',
   },
   calendarToggleBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   card: {
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 16,
   },
   calendarCard: {
-    padding: 10,
-    paddingBottom: 12,
+    padding: 12,
+    paddingBottom: 14,
   },
   legendRow: {
     flexDirection: 'row',
@@ -783,17 +817,17 @@ const styles = StyleSheet.create({
   },
   quoteBanner: {
     flexDirection: 'row',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
   },
   quoteAccentBar: {
-    width: 4,
+    width: 5,
   },
   quoteBody: {
     flex: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
   },
   quoteHeaderRow: {
     flexDirection: 'row',
@@ -809,11 +843,11 @@ const styles = StyleSheet.create({
   kickerLabel: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1.4,
   },
   quoteText: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 22,
     fontStyle: 'italic',
   },
   quoteAttribution: {
@@ -846,12 +880,20 @@ const styles = StyleSheet.create({
   habitPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
     paddingHorizontal: 13,
     paddingVertical: 10,
     borderRadius: 999,
     borderWidth: 1,
-    maxWidth: 180,
+    maxWidth: 190,
+  },
+  miniCheckbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   habitPillText: {
     fontSize: 13,
@@ -878,7 +920,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   countPill: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 999,
   },
@@ -889,12 +931,12 @@ const styles = StyleSheet.create({
   todoInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
-    paddingLeft: 12,
+    paddingLeft: 16,
     paddingRight: 6,
     paddingVertical: 5,
-    marginBottom: 8,
+    marginBottom: 12,
   },
   todoInput: {
     flex: 1,
@@ -902,31 +944,43 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   todoAddBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
   todoList: {
-    marginTop: 4,
+    gap: 8,
   },
-  todoRow: {
+  todoCapsuleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
   },
   todoTapArea: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 11,
     flex: 1,
     paddingRight: 8,
+  },
+  squareCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   todoText: {
     fontSize: 15,
     lineHeight: 20,
+    fontWeight: '500',
     flex: 1,
   },
   todoDeleteBtn: {
@@ -949,8 +1003,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 999,
   },
   editPillText: {
@@ -965,8 +1019,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
   },
@@ -981,8 +1035,8 @@ const styles = StyleSheet.create({
   },
   journalPhoto: {
     width: '100%',
-    height: 185,
-    borderRadius: 12,
+    height: 188,
+    borderRadius: 14,
     marginBottom: 14,
   },
   journalHeading: {
@@ -996,7 +1050,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   emptyJournalBox: {
-    alignItems: 'flex-start',
     gap: 14,
     paddingTop: 2,
   },
@@ -1004,17 +1057,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
   },
-  writeJournalBtn: {
+  primaryFullPillBtn: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingVertical: 14,
     borderRadius: 999,
   },
-  writeJournalBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
+  primaryFullPillBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

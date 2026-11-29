@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "EchoLog",
-    "slug": "echolog",
+    "name": "DailyDiary",
+    "slug": "dailydiary",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "echolog",
+    "scheme": "dailydiary",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FAF9F6",
+        "backgroundColor": "#F7EBDD",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -20,7 +20,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FAF9F6",
+          "backgroundColor": "#F7EBDD",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -37,14 +37,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "EchoLog accesses your photo library so you can attach cover images to books, movies, and series."
+          "photosPermission": "DailyDiary accesses your photo library so you can attach cover images to books, movies, and series."
         }
       ],
       "expo-secure-store",
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow EchoLog to unlock your private journal with Face ID."
+          "faceIDPermission": "Allow DailyDiary to unlock your private journal with Face ID."
         }
       ]
     ],

@@ -55,7 +55,7 @@ const EMPTY_STATS = (year: number): YearInReviewStats => ({
 });
 
 export default function InsightsScreen() {
-  const { isDark, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const {
     hasPin,
     biometricsAvailable,
@@ -78,19 +78,16 @@ export default function InsightsScreen() {
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [pinModalMode, setPinModalMode] = useState<PinModalMode>('create');
 
-  const loadInsightsData = useCallback(
-    async (targetYear: number) => {
-      const [years, yearStats, savedQuotes] = await Promise.all([
-        getAvailableActivityYears(),
-        getYearInReviewStats(targetYear),
-        getSavedQuotes(),
-      ]);
-      setAvailableYears(years);
-      setStats(yearStats);
-      setQuotes(savedQuotes);
-    },
-    []
-  );
+  const loadInsightsData = useCallback(async (targetYear: number) => {
+    const [years, yearStats, savedQuotes] = await Promise.all([
+      getAvailableActivityYears(),
+      getYearInReviewStats(targetYear),
+      getSavedQuotes(),
+    ]);
+    setAvailableYears(years);
+    setStats(yearStats);
+    setQuotes(savedQuotes);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -162,7 +159,9 @@ export default function InsightsScreen() {
       >
         {/* Editorial Header */}
         <View style={styles.headerBlock}>
-          <Text style={[styles.kicker, { color: colors.terracotta }]}>REFLECTION & SETTINGS</Text>
+          <Text style={[styles.kicker, { color: colors.textSecondary }]}>
+            REFLECTION & SETTINGS
+          </Text>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Year in Review</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Your personal life archive at a glance
@@ -184,15 +183,15 @@ export default function InsightsScreen() {
                 style={[
                   styles.yearPill,
                   {
-                    backgroundColor: active ? colors.sage : colors.surface,
-                    borderColor: active ? colors.sage : colors.border,
+                    backgroundColor: active ? colors.espresso : colors.surface,
+                    borderColor: active ? colors.espresso : colors.border,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.yearPillText,
-                    { color: active ? '#FFFFFF' : colors.textSecondary },
+                    { color: active ? colors.espressoText : colors.textSecondary },
                   ]}
                 >
                   {yr}
@@ -211,16 +210,14 @@ export default function InsightsScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.terracottaSoft }]}>
-              <BookOpenText size={18} color={colors.terracotta} strokeWidth={2} />
+            <View style={[styles.bentoIconWrap, { backgroundColor: colors.caramelSoft }]}>
+              <BookOpenText size={18} color={colors.espresso} strokeWidth={2} />
             </View>
             <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
               {stats.totalJournalEntries}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>
-              Journal Entries
-            </Text>
-            <Text style={[styles.bentoMeta, { color: colors.textMuted }]}>
+            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Journal Entries</Text>
+            <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
               {stats.averageMood !== null
                 ? `Avg mood ${stats.averageMood} / 5`
                 : `Written in ${selectedYear}`}
@@ -234,16 +231,14 @@ export default function InsightsScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.sageSoft }]}>
-              <CheckSquare size={18} color={colors.sage} strokeWidth={2} />
+            <View style={[styles.bentoIconWrap, { backgroundColor: colors.caramelSoft }]}>
+              <CheckSquare size={18} color={colors.espresso} strokeWidth={2} />
             </View>
             <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
               {stats.totalCompletedTodos}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>
-              Tasks Completed
-            </Text>
-            <Text style={[styles.bentoMeta, { color: colors.textMuted }]}>
+            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Tasks Completed</Text>
+            <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
               Checked off in {selectedYear}
             </Text>
           </View>
@@ -255,16 +250,14 @@ export default function InsightsScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View style={[styles.bentoIconWrap, { backgroundColor: colors.goldSoft }]}>
-              <BookMarked size={18} color={colors.gold} strokeWidth={2} />
+            <View style={[styles.bentoIconWrap, { backgroundColor: colors.caramelSoft }]}>
+              <BookMarked size={18} color={colors.espresso} strokeWidth={2} />
             </View>
             <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
               {totalMediaCount}
             </Text>
-            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>
-              Books & Movies
-            </Text>
-            <Text style={[styles.bentoMeta, { color: colors.textMuted }]}>
+            <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Books & Movies</Text>
+            <Text style={[styles.bentoMeta, { color: colors.textSecondary }]}>
               {stats.booksRead} books · {stats.moviesAndSeriesWatched} screen
             </Text>
           </View>
@@ -273,30 +266,17 @@ export default function InsightsScreen() {
           <View
             style={[
               styles.bentoCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.caramelSoft, borderColor: colors.border },
             ]}
           >
-            <View
-              style={[
-                styles.bentoIconWrap,
-                {
-                  backgroundColor: stats.topHabitStreak
-                    ? `${stats.topHabitStreak.habitColor}22`
-                    : colors.sageSoft,
-                },
-              ]}
-            >
-              <Flame
-                size={18}
-                color={stats.topHabitStreak?.habitColor ?? colors.sage}
-                strokeWidth={2}
-              />
+            <View style={[styles.bentoIconWrap, { backgroundColor: colors.surface }]}>
+              <Flame size={18} color={colors.espresso} strokeWidth={2} />
             </View>
             <Text style={[styles.bentoValue, { color: colors.textPrimary }]}>
               {stats.topHabitStreak ? `${stats.topHabitStreak.streak}d` : '0d'}
             </Text>
             <Text style={[styles.bentoTitle, { color: colors.textPrimary }]}>Best Streak</Text>
-            <Text numberOfLines={1} style={[styles.bentoMeta, { color: colors.textMuted }]}>
+            <Text numberOfLines={1} style={[styles.bentoMeta, { color: colors.textSecondary }]}>
               {stats.topHabitStreak ? stats.topHabitStreak.habitName : 'Log habits to track'}
             </Text>
           </View>
@@ -310,7 +290,7 @@ export default function InsightsScreen() {
           ]}
         >
           <View style={styles.pulseItem}>
-            <Sparkles size={15} color={colors.sage} strokeWidth={2} />
+            <Sparkles size={15} color={colors.espresso} strokeWidth={2} />
             <Text style={[styles.pulseText, { color: colors.textSecondary }]}>
               <Text style={[styles.pulseStrong, { color: colors.textPrimary }]}>
                 {stats.totalHabitCheckIns}
@@ -320,7 +300,7 @@ export default function InsightsScreen() {
           </View>
           <View style={[styles.pulseDivider, { backgroundColor: colors.border }]} />
           <View style={styles.pulseItem}>
-            <Quote size={14} color={colors.terracotta} strokeWidth={2.2} />
+            <Quote size={14} color={colors.espresso} strokeWidth={2.2} />
             <Text style={[styles.pulseText, { color: colors.textSecondary }]}>
               <Text style={[styles.pulseStrong, { color: colors.textPrimary }]}>
                 {stats.quotesCount}
@@ -334,24 +314,23 @@ export default function InsightsScreen() {
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleRow}>
-              <Quote size={17} color={colors.terracotta} strokeWidth={2.2} />
+              <Quote size={17} color={colors.espresso} strokeWidth={2.2} />
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Quotes Jar</Text>
             </View>
-            <Text style={[styles.sectionMeta, { color: colors.textMuted }]}>
+            <Text style={[styles.sectionMeta, { color: colors.textSecondary }]}>
               {quotes.length} {quotes.length === 1 ? 'quote' : 'quotes'}
             </Text>
           </View>
 
           {quotes.length > 0 ? (
             <>
-              {/* Search Filter */}
               <View
                 style={[
                   styles.searchBar,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <Search size={16} color={colors.textMuted} />
+                <Search size={16} color={colors.textSecondary} />
                 <TextInput
                   value={quoteSearch}
                   onChangeText={setQuoteSearch}
@@ -361,7 +340,7 @@ export default function InsightsScreen() {
                 />
                 {quoteSearch.length > 0 ? (
                   <Pressable onPress={() => setQuoteSearch('')} hitSlop={8}>
-                    <X size={16} color={colors.textMuted} />
+                    <X size={16} color={colors.textSecondary} />
                   </Pressable>
                 ) : null}
               </View>
@@ -373,14 +352,11 @@ export default function InsightsScreen() {
                       key={item.id}
                       style={[
                         styles.quoteCard,
-                        {
-                          backgroundColor: isDark ? colors.surface : '#F6F2EA',
-                          borderColor: colors.border,
-                        },
+                        { backgroundColor: colors.surface, borderColor: colors.border },
                       ]}
                     >
                       <View
-                        style={[styles.quoteAccentBar, { backgroundColor: colors.terracotta }]}
+                        style={[styles.quoteAccentBar, { backgroundColor: colors.caramel }]}
                       />
                       <View style={styles.quoteInner}>
                         <Text style={[styles.quoteBody, { color: colors.textPrimary }]}>
@@ -408,12 +384,12 @@ export default function InsightsScreen() {
                             hitSlop={8}
                             style={[
                               styles.shareBtn,
-                              { backgroundColor: colors.surface, borderColor: colors.border },
+                              { backgroundColor: colors.background, borderColor: colors.border },
                             ]}
                             accessibilityLabel="Copy or share quote"
                           >
-                            <Share2 size={13} color={colors.textSecondary} />
-                            <Text style={[styles.shareBtnText, { color: colors.textSecondary }]}>
+                            <Share2 size={13} color={colors.espresso} />
+                            <Text style={[styles.shareBtnText, { color: colors.espresso }]}>
                               Share
                             </Text>
                           </Pressable>
@@ -429,7 +405,7 @@ export default function InsightsScreen() {
                     { backgroundColor: colors.surface, borderColor: colors.border },
                   ]}
                 >
-                  <Text style={[styles.emptyQuotesText, { color: colors.textMuted }]}>
+                  <Text style={[styles.emptyQuotesText, { color: colors.textSecondary }]}>
                     No quotes match “{quoteSearch}”.
                   </Text>
                 </View>
@@ -458,7 +434,7 @@ export default function InsightsScreen() {
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleRow}>
-              <Lock size={17} color={colors.sage} strokeWidth={2.1} />
+              <Lock size={17} color={colors.espresso} strokeWidth={2.1} />
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
                 Security & App Lock
               </Text>
@@ -467,15 +443,15 @@ export default function InsightsScreen() {
               style={[
                 styles.statusBadge,
                 {
-                  backgroundColor: hasPin ? colors.sageSoft : colors.surfaceMuted,
-                  borderColor: hasPin ? colors.sage : colors.border,
+                  backgroundColor: hasPin ? colors.espresso : colors.surface,
+                  borderColor: hasPin ? colors.espresso : colors.border,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.statusBadgeText,
-                  { color: hasPin ? colors.sage : colors.textMuted },
+                  { color: hasPin ? colors.espressoText : colors.textSecondary },
                 ]}
               >
                 {hasPin ? 'Protected' : 'Off'}
@@ -490,42 +466,37 @@ export default function InsightsScreen() {
             ]}
           >
             {!hasPin ? (
-              <Pressable
-                onPress={() => openPinModal('create')}
-                style={({ pressed }) => [
-                  styles.settingRow,
-                  { opacity: pressed ? 0.7 : 1 },
-                ]}
-              >
-                <View style={styles.settingLeft}>
-                  <View style={[styles.settingIconBox, { backgroundColor: colors.sageSoft }]}>
-                    <ShieldCheck size={18} color={colors.sage} />
-                  </View>
-                  <View style={styles.settingTextCol}>
-                    <Text style={[styles.settingTitle, { color: colors.textPrimary }]}>
-                      Enable 4-Digit PIN Lock
-                    </Text>
-                    <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
-                      Require a PIN or biometrics when opening EchoLog
-                    </Text>
-                  </View>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </Pressable>
+              <View style={styles.enablePinBox}>
+                <Text style={[styles.enablePinDesc, { color: colors.textSecondary }]}>
+                  Protect your personal diary with a 4-digit passcode and device biometrics stored
+                  securely on your phone.
+                </Text>
+                <Pressable
+                  onPress={() => openPinModal('create')}
+                  style={({ pressed }) => [
+                    styles.primaryFullPillBtn,
+                    { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+                  ]}
+                >
+                  <ShieldCheck size={17} color={colors.espressoText} />
+                  <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+                    Enable 4-Digit PIN Lock
+                  </Text>
+                </Pressable>
+              </View>
             ) : (
               <>
-                {/* Change PIN */}
                 <Pressable
                   onPress={() => openPinModal('change')}
                   style={({ pressed }) => [
                     styles.settingRow,
                     styles.settingRowBorder,
-                    { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 },
+                    { borderBottomColor: colors.border, opacity: pressed ? 0.72 : 1 },
                   ]}
                 >
                   <View style={styles.settingLeft}>
-                    <View style={[styles.settingIconBox, { backgroundColor: colors.sageSoft }]}>
-                      <KeyRound size={17} color={colors.sage} />
+                    <View style={[styles.settingIconBox, { backgroundColor: colors.caramelSoft }]}>
+                      <KeyRound size={17} color={colors.espresso} />
                     </View>
                     <View style={styles.settingTextCol}>
                       <Text style={[styles.settingTitle, { color: colors.textPrimary }]}>
@@ -536,10 +507,9 @@ export default function InsightsScreen() {
                       </Text>
                     </View>
                   </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
+                  <ChevronRight size={18} color={colors.textSecondary} />
                 </Pressable>
 
-                {/* Biometric Unlock Toggle (shown when hardware & enrollment available) */}
                 {biometricsAvailable ? (
                   <View
                     style={[
@@ -549,8 +519,10 @@ export default function InsightsScreen() {
                     ]}
                   >
                     <View style={styles.settingLeft}>
-                      <View style={[styles.settingIconBox, { backgroundColor: colors.sageSoft }]}>
-                        <Fingerprint size={18} color={colors.sage} />
+                      <View
+                        style={[styles.settingIconBox, { backgroundColor: colors.caramelSoft }]}
+                      >
+                        <Fingerprint size={18} color={colors.espresso} />
                       </View>
                       <View style={styles.settingTextCol}>
                         <Text style={[styles.settingTitle, { color: colors.textPrimary }]}>
@@ -564,45 +536,18 @@ export default function InsightsScreen() {
                     <Switch
                       value={biometricsEnabled}
                       onValueChange={toggleBiometrics}
-                      trackColor={{ false: colors.border, true: colors.sage }}
-                      thumbColor="#FFFFFF"
+                      trackColor={{ false: colors.border, true: colors.espresso }}
+                      thumbColor="#FFFDF9"
                     />
                   </View>
                 ) : null}
 
-                {/* Lock App Now Test Button */}
-                <Pressable
-                  onPress={lockNow}
-                  style={({ pressed }) => [
-                    styles.settingRow,
-                    styles.settingRowBorder,
-                    { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 },
-                  ]}
-                >
-                  <View style={styles.settingLeft}>
-                    <View
-                      style={[styles.settingIconBox, { backgroundColor: colors.terracottaSoft }]}
-                    >
-                      <Lock size={17} color={colors.terracotta} />
-                    </View>
-                    <View style={styles.settingTextCol}>
-                      <Text style={[styles.settingTitle, { color: colors.textPrimary }]}>
-                        Lock App Now
-                      </Text>
-                      <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
-                        Immediately display the Lock Screen overlay
-                      </Text>
-                    </View>
-                  </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
-                </Pressable>
-
-                {/* Disable PIN */}
                 <Pressable
                   onPress={() => openPinModal('disable')}
                   style={({ pressed }) => [
                     styles.settingRow,
-                    { opacity: pressed ? 0.7 : 1 },
+                    styles.settingRowBorder,
+                    { borderBottomColor: colors.border, opacity: pressed ? 0.72 : 1 },
                   ]}
                 >
                   <View style={styles.settingLeft}>
@@ -618,8 +563,24 @@ export default function InsightsScreen() {
                       </Text>
                     </View>
                   </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
+                  <ChevronRight size={18} color={colors.textSecondary} />
                 </Pressable>
+
+                {/* Full-Width Pill "Lock App Now" Demo Button */}
+                <View style={styles.lockNowContainer}>
+                  <Pressable
+                    onPress={lockNow}
+                    style={({ pressed }) => [
+                      styles.primaryFullPillBtn,
+                      { backgroundColor: colors.espresso, opacity: pressed ? 0.88 : 1 },
+                    ]}
+                  >
+                    <Lock size={16} color={colors.espressoText} />
+                    <Text style={[styles.primaryFullPillBtnText, { color: colors.espressoText }]}>
+                      Lock App Now
+                    </Text>
+                  </Pressable>
+                </View>
               </>
             )}
           </View>
@@ -646,7 +607,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 42,
     gap: 16,
   },
@@ -690,14 +651,14 @@ const styles = StyleSheet.create({
   },
   bentoCard: {
     width: '48.3%',
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 15,
   },
   bentoIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -720,10 +681,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
   pulseItem: {
     flex: 1,
@@ -772,10 +733,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
   },
   searchInput: {
     flex: 1,
@@ -787,12 +748,12 @@ const styles = StyleSheet.create({
   },
   quoteCard: {
     flexDirection: 'row',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
   },
   quoteAccentBar: {
-    width: 4,
+    width: 5,
   },
   quoteInner: {
     flex: 1,
@@ -825,17 +786,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
   },
   shareBtnText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   emptyQuotesCard: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 20,
     alignItems: 'center',
@@ -851,7 +812,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   statusBadge: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
@@ -861,9 +822,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   settingsCard: {
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     overflow: 'hidden',
+  },
+  enablePinBox: {
+    padding: 16,
+    gap: 14,
+  },
+  enablePinDesc: {
+    fontSize: 13,
+    lineHeight: 20,
   },
   settingRow: {
     flexDirection: 'row',
@@ -885,7 +854,7 @@ const styles = StyleSheet.create({
   settingIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -899,5 +868,21 @@ const styles = StyleSheet.create({
   settingDesc: {
     fontSize: 12,
     marginTop: 2,
+  },
+  lockNowContainer: {
+    padding: 14,
+  },
+  primaryFullPillBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 999,
+  },
+  primaryFullPillBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

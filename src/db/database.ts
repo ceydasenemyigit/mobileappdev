@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 
 import type {
@@ -28,7 +29,7 @@ import type {
   YearInReviewStats,
 } from '@/types';
 
-const DATABASE_NAME = 'echolog.db';
+const DATABASE_NAME = 'dailydiary.db';
 const SCHEMA_VERSION = 2;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -279,8 +280,11 @@ export function initDatabase(): Promise<void> {
     initPromise = (async () => {
       const db = await getDatabase();
 
+      if (Platform.OS !== 'web') {
+        await db.execAsync('PRAGMA journal_mode = WAL;');
+      }
+
       await db.execAsync(`
-        PRAGMA journal_mode = WAL;
         PRAGMA foreign_keys = ON;
 
         CREATE TABLE IF NOT EXISTS journal_entries (

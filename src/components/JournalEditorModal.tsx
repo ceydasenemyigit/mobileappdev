@@ -135,7 +135,7 @@ export function JournalEditorModal({
       onRequestClose={onClose}
     >
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        style={[styles.safeArea, { backgroundColor: colors.surface }]}
         edges={['top', 'bottom']}
       >
         {/* Top Bar */}
@@ -145,23 +145,13 @@ export function JournalEditorModal({
           </Pressable>
 
           <View style={styles.headerCenter}>
-            <Text style={[styles.headerKicker, { color: colors.terracotta }]}>MY DAY</Text>
+            <Text style={[styles.headerKicker, { color: colors.textSecondary }]}>MY DAY</Text>
             <Text style={[styles.headerDate, { color: colors.textPrimary }]}>
               {formatDisplayDate(date)}
             </Text>
           </View>
 
-          <Pressable
-            onPress={handleSavePress}
-            disabled={saving}
-            hitSlop={10}
-            style={[
-              styles.savePill,
-              { backgroundColor: colors.sage, opacity: saving ? 0.6 : 1 },
-            ]}
-          >
-            <Text style={styles.saveText}>{saving ? 'Saving' : 'Save'}</Text>
-          </Pressable>
+          <View style={styles.headerSideButton} />
         </View>
 
         <KeyboardAvoidingView
@@ -174,7 +164,7 @@ export function JournalEditorModal({
             keyboardShouldPersistTaps="handled"
           >
             {/* Mood Picker */}
-            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>HOW IT FELT</Text>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>HOW IT FELT</Text>
             <View style={styles.moodRow}>
               {MOOD_OPTIONS.map((option) => {
                 const selected = mood === option.value;
@@ -185,15 +175,15 @@ export function JournalEditorModal({
                     style={[
                       styles.moodChip,
                       {
-                        backgroundColor: selected ? option.color : colors.surface,
-                        borderColor: selected ? option.color : colors.border,
+                        backgroundColor: selected ? colors.espresso : colors.background,
+                        borderColor: selected ? colors.espresso : colors.border,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.moodNumber,
-                        { color: selected ? '#FFFFFF' : colors.textPrimary },
+                        { color: selected ? colors.espressoText : colors.textPrimary },
                       ]}
                     >
                       {option.value}
@@ -201,7 +191,7 @@ export function JournalEditorModal({
                     <Text
                       style={[
                         styles.moodLabel,
-                        { color: selected ? '#FFFFFF' : colors.textSecondary },
+                        { color: selected ? colors.espressoText : colors.textSecondary },
                       ]}
                     >
                       {option.shortLabel}
@@ -211,11 +201,11 @@ export function JournalEditorModal({
               })}
             </View>
 
-            {/* Editorial Paper Card */}
+            {/* Warm Cream Paper Card */}
             <View
               style={[
                 styles.paperCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.background, borderColor: colors.border },
               ]}
             >
               <TextInput
@@ -242,7 +232,7 @@ export function JournalEditorModal({
 
             {/* Optional Photo Attachment */}
             <View style={styles.photoSection}>
-              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
                 PHOTO MEMORY (OPTIONAL)
               </Text>
 
@@ -250,16 +240,16 @@ export function JournalEditorModal({
                 <View
                   style={[
                     styles.photoPreviewCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    { backgroundColor: colors.background, borderColor: colors.border },
                   ]}
                 >
                   <Image source={{ uri: photoUri }} style={styles.photoPreview} resizeMode="cover" />
                   <Pressable
                     onPress={() => setPhotoUri(null)}
-                    style={[styles.removePhotoBtn, { backgroundColor: colors.background }]}
+                    style={[styles.removePhotoBtn, { backgroundColor: colors.surface }]}
                     accessibilityLabel="Remove photo"
                   >
-                    <X size={16} color={colors.textPrimary} />
+                    <X size={16} color={colors.espresso} />
                   </Pressable>
                 </View>
               ) : (
@@ -268,18 +258,32 @@ export function JournalEditorModal({
                   style={({ pressed }) => [
                     styles.addPhotoButton,
                     {
-                      backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
+                      backgroundColor: pressed ? colors.caramelSoft : colors.background,
                       borderColor: colors.border,
                     },
                   ]}
                 >
-                  <ImagePlus size={18} color={colors.terracotta} strokeWidth={1.8} />
+                  <ImagePlus size={18} color={colors.espresso} strokeWidth={1.9} />
                   <Text style={[styles.addPhotoText, { color: colors.textSecondary }]}>
                     Attach a photo from your day
                   </Text>
                 </Pressable>
               )}
             </View>
+
+            {/* Full-Width Pill Save CTA */}
+            <Pressable
+              onPress={handleSavePress}
+              disabled={saving}
+              style={({ pressed }) => [
+                styles.savePillBtn,
+                { backgroundColor: colors.espresso, opacity: saving || pressed ? 0.82 : 1 },
+              ]}
+            >
+              <Text style={[styles.savePillText, { color: colors.espressoText }]}>
+                {saving ? 'Saving Entry...' : 'Save Journal Entry'}
+              </Text>
+            </Pressable>
 
             {existingEntry && onDelete ? (
               <Pressable
@@ -314,8 +318,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: 1,
   },
   headerSideButton: {
@@ -323,7 +327,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   headerCenter: {
     alignItems: 'center',
@@ -331,24 +335,12 @@ const styles = StyleSheet.create({
   headerKicker: {
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1.6,
+    letterSpacing: 1.8,
   },
   headerDate: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     marginTop: 2,
-  },
-  savePill: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 999,
-    minWidth: 64,
-    alignItems: 'center',
-  },
-  saveText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
   },
   scrollContent: {
     padding: 18,
@@ -357,7 +349,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1.3,
     marginBottom: 10,
   },
   moodRow: {
@@ -370,7 +362,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
   },
   moodNumber: {
@@ -379,11 +371,11 @@ const styles = StyleSheet.create({
   },
   moodLabel: {
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: '600',
     marginTop: 2,
   },
   paperCard: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 18,
     marginBottom: 20,
@@ -401,10 +393,10 @@ const styles = StyleSheet.create({
   contentInput: {
     fontSize: 15,
     lineHeight: 24,
-    minHeight: 210,
+    minHeight: 200,
   },
   photoSection: {
-    marginBottom: 24,
+    marginBottom: 22,
   },
   addPhotoButton: {
     flexDirection: 'row',
@@ -440,12 +432,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  savePillBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 999,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  savePillText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     paddingVertical: 13,
   },

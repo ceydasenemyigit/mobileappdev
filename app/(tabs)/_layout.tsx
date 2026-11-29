@@ -11,20 +11,23 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.sage,
+        tabBarActiveTintColor: colors.tabIconActive,
         tabBarInactiveTintColor: colors.tabIconInactive,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
           marginTop: 2,
+          letterSpacing: 0.2,
         },
         tabBarStyle: {
           backgroundColor: colors.tabBarBackground,
           borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 64,
-          paddingTop: 6,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          elevation: 0,
+          shadowOpacity: 0,
+          height: Platform.OS === 'ios' ? 84 : 66,
+          paddingTop: 8,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
         },
       }}
     >
@@ -32,7 +35,9 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Journal',
-          tabBarIcon: ({ color, size }) => <Calendar color={color} size={size - 1} strokeWidth={2} />,
+          tabBarIcon: ({ color, size }) => (
+            <Calendar color={color} size={size - 1} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -48,7 +53,9 @@ export default function TabsLayout() {
         name="shelf"
         options={{
           title: 'Shelf',
-          tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size - 1} strokeWidth={2} />,
+          tabBarIcon: ({ color, size }) => (
+            <BookOpen color={color} size={size - 1} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen

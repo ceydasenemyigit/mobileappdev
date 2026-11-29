@@ -8,7 +8,7 @@ import { AppLockProvider } from '@/components/LockScreen';
 import { initDatabase } from '@/db/database';
 import { useAppTheme } from '@/theme';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const { isDark, colors } = useAppTheme();
@@ -18,7 +18,7 @@ export default function RootLayout() {
     let mounted = true;
     initDatabase()
       .catch((error) => {
-        console.error('Failed to initialize EchoLog database:', error);
+        console.error('Failed to initialize DailyDiary database:', error);
       })
       .finally(() => {
         if (mounted) {

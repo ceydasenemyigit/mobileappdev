@@ -1,8 +1,8 @@
-# EchoLog
+# DailyDiary
 
-**EchoLog** is an offline-first personal life archive, narrative daily journal, habit tracker, and media shelf built with **React Native**, **Expo**, **Expo Router**, **TypeScript**, and **SQLite**.
+**DailyDiary** is an offline-first personal life archive, narrative daily journal, habit tracker, and media shelf built with **React Native**, **Expo**, **Expo Router**, **TypeScript**, and **SQLite**.
 
-Designed with a minimalist, warm editorial paper aesthetic (`#FAF9F6` cream light mode, `#121212` charcoal dark mode, `#4A7C59` sage green, and `#D97757` terracotta accents), EchoLog brings daily reflection, practical task lists, recurring rituals, and favorite books & films into one private mobile space.
+Designed with a minimalist, warm **"Cozy Coffee & Cream"** editorial aesthetic (`#F7EBDD` warm cream parchment, `#FFFDF9` soft off-white surfaces, `#D4B494` warm caramel accents, `#6B4E3D` deep espresso primary CTAs, `#8C7262` roasted mocha muted text, and `#E6D5C3` soft sand dividers), DailyDiary brings daily reflection, practical task lists, recurring rituals, and favorite books & films into one private mobile space.
 
 ---
 
@@ -10,7 +10,7 @@ Designed with a minimalist, warm editorial paper aesthetic (`#FAF9F6` cream ligh
 
 ### 1. Journal & Reverse Agenda (`Journal` Tab)
 - **Interactive Monthly Calendar:** Browse any date with multi-dot indicators highlighting logged diary entries (terracotta), completed habits (sage), and daily tasks (gold), plus a collapse/expand toggle and `"Today"` shortcut.
-- **Daily Echo Quote Banner:** Surfaces a saved quote from your Books & Movies archive with one-tap shuffle support.
+- **Daily Quote Banner:** Surfaces a saved quote from your Books & Movies archive with one-tap shuffle support.
 - **Quick Habit Check-in Strip:** Horizontally scrollable pills synced directly with your active habits for one-tap daily toggling.
 - **Daily To-Do Checklist ("Tasks"):** Add, check/uncheck, and delete tasks tied to any calendar date with a live completion counter.
 - **Narrative Daily Diary ("My Day"):** Warm editorial paper journal card and full-screen modal editor supporting a title, multi-line narrative prose, mood score (`1–5`), and optional photo memories picked via `expo-image-picker`.
@@ -22,8 +22,8 @@ Designed with a minimalist, warm editorial paper aesthetic (`#FAF9F6` cream ligh
 
 ### 3. Media Shelf (`Shelf` Tab)
 - **Books Read & Movies/Series Archive:** Top segmented control with dynamic year filter pills (`All`, `2026`, `2025`, and any logged years).
-- **Editorial 2-Column Covers:** Upload custom cover art via `expo-image-picker` or let EchoLog generate a refined typographic book/poster cover automatically.
-- **Ratings & Favorite Quotes:** Log completion dates, 1–5 star ratings, personal notes, and a **Favorite Quote / Line** that automatically populates both the Home screen's Daily Echo banner and Insights' Quotes Jar.
+- **Editorial 2-Column Covers:** Upload custom cover art via `expo-image-picker` or let DailyDiary generate a refined typographic book/poster cover automatically.
+- **Ratings & Favorite Quotes:** Log completion dates, 1–5 star ratings, personal notes, and a **Favorite Quote / Line** that automatically populates both the Home screen's Daily Quote banner and Insights' Quotes Jar.
 
 ### 4. Year in Review, Quotes Jar & Security (`Insights` Tab)
 - **Year in Review Bento Dashboard:** Live SQLite aggregations filtered by year — Journal Entries & average mood, Tasks Completed, Books & Movies count, Top Habit & Best Streak, and annual check-in totals.
@@ -45,7 +45,7 @@ Designed with a minimalist, warm editorial paper aesthetic (`#FAF9F6` cream ligh
 | Calendar & Media | `react-native-calendars`, `expo-image-picker` |
 | Icons & UI | `lucide-react-native`, `react-native-svg`, `react-native-safe-area-context` |
 
-### SQLite Schema (`echolog.db`)
+### SQLite Schema (`dailydiary.db`)
 - `journal_entries` — `id`, `date` (UNIQUE), `title`, `content`, `mood` (1–5), `photo_uri`, `created_at`
 - `todos` — `id`, `date`, `text`, `is_completed`, `created_at`
 - `habits` — `id`, `name`, `icon`, `color`, `archived`, `created_at`

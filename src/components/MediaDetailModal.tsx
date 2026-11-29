@@ -24,7 +24,7 @@ interface MediaDetailModalProps {
 }
 
 export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetailModalProps) {
-  const { isDark, colors } = useAppTheme();
+  const { colors } = useAppTheme();
 
   if (!item) {
     return null;
@@ -58,41 +58,50 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
         style={[styles.safeArea, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        {/* Top Bar */}
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: colors.surface, borderBottomColor: colors.border },
+          ]}
+        >
           <Pressable
             onPress={onClose}
             hitSlop={10}
-            style={[styles.roundBtn, { backgroundColor: colors.surfaceMuted }]}
+            style={[styles.roundBtn, { backgroundColor: colors.background }]}
             accessibilityLabel="Close detail"
           >
-            <X size={18} color={colors.textPrimary} />
+            <X size={18} color={colors.espresso} />
           </Pressable>
 
-          <Text style={[styles.kicker, { color: colors.terracotta }]}>{typeBadge}</Text>
+          <Text style={[styles.kicker, { color: colors.textSecondary }]}>{typeBadge}</Text>
 
           <Pressable
             onPress={() => {
               onClose();
               onEdit(item);
             }}
-            style={[styles.editPill, { backgroundColor: colors.sageSoft }]}
+            style={[styles.editPill, { backgroundColor: colors.caramelSoft }]}
           >
-            <Pencil size={13} color={colors.sage} strokeWidth={2.2} />
-            <Text style={[styles.editText, { color: colors.sage }]}>Edit</Text>
+            <Pencil size={13} color={colors.espresso} strokeWidth={2.2} />
+            <Text style={[styles.editText, { color: colors.espresso }]}>Edit</Text>
           </Pressable>
         </View>
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          {/* Centered Cover Showcase */}
+          {/* Cover Frame */}
           <View style={styles.coverShowcase}>
-            <View style={styles.coverFrame}>
+            <View
+              style={[
+                styles.coverFrame,
+                { backgroundColor: colors.surface, borderColor: colors.caramel },
+              ]}
+            >
               <MediaCover
                 coverUri={item.cover_uri}
                 title={item.title}
                 creator={item.creator}
                 type={item.type}
-                height={260}
+                height={240}
               />
             </View>
           </View>
@@ -107,14 +116,14 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
                 <Star
                   key={n}
                   size={17}
-                  color={n <= item.rating ? colors.gold : colors.border}
-                  fill={n <= item.rating ? colors.gold : 'transparent'}
+                  color={n <= item.rating ? colors.espresso : colors.caramel}
+                  fill={n <= item.rating ? colors.espresso : 'transparent'}
                 />
               ))}
             </View>
-            <View style={[styles.metaDot, { backgroundColor: colors.border }]} />
+            <View style={[styles.metaDot, { backgroundColor: colors.caramel }]} />
             <View style={styles.dateRow}>
-              <Calendar size={14} color={colors.textMuted} />
+              <Calendar size={14} color={colors.textSecondary} />
               <Text style={[styles.dateText, { color: colors.textSecondary }]}>
                 {formatDisplayDate(item.completed_date)}
               </Text>
@@ -126,17 +135,14 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
             <View
               style={[
                 styles.quoteCard,
-                {
-                  backgroundColor: isDark ? colors.surface : '#F6F2EA',
-                  borderColor: colors.border,
-                },
+                { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <View style={[styles.quoteAccent, { backgroundColor: colors.terracotta }]} />
+              <View style={[styles.quoteAccent, { backgroundColor: colors.caramel }]} />
               <View style={styles.quoteContent}>
                 <View style={styles.quoteHeader}>
-                  <Quote size={13} color={colors.terracotta} strokeWidth={2.2} />
-                  <Text style={[styles.quoteLabel, { color: colors.terracotta }]}>
+                  <Quote size={13} color={colors.espresso} strokeWidth={2.2} />
+                  <Text style={[styles.quoteLabel, { color: colors.textSecondary }]}>
                     FAVORITE QUOTE
                   </Text>
                 </View>
@@ -155,8 +161,8 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <Text style={[styles.notesLabel, { color: colors.textMuted }]}>REFLECTIONS</Text>
-              <Text style={[styles.notesBody, { color: colors.textSecondary }]}>{item.notes}</Text>
+              <Text style={[styles.notesLabel, { color: colors.textSecondary }]}>REFLECTIONS</Text>
+              <Text style={[styles.notesBody, { color: colors.textPrimary }]}>{item.notes}</Text>
             </View>
           ) : null}
 
@@ -165,7 +171,7 @@ export function MediaDetailModal({ item, onClose, onEdit, onDelete }: MediaDetai
             style={({ pressed }) => [
               styles.deleteButton,
               {
-                backgroundColor: pressed ? colors.dangerSoft : 'transparent',
+                backgroundColor: pressed ? colors.dangerSoft : colors.surface,
                 borderColor: colors.border,
               },
             ]}
@@ -224,7 +230,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   coverFrame: {
-    width: 176,
+    width: 186,
+    padding: 8,
+    borderRadius: 20,
+    borderWidth: 1.5,
   },
   title: {
     fontSize: 23,
@@ -266,13 +275,13 @@ const styles = StyleSheet.create({
   },
   quoteCard: {
     flexDirection: 'row',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
     marginBottom: 16,
   },
   quoteAccent: {
-    width: 4,
+    width: 5,
   },
   quoteContent: {
     flex: 1,
@@ -295,7 +304,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   notesCard: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 16,
     marginBottom: 24,
@@ -315,7 +324,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     paddingVertical: 13,
   },

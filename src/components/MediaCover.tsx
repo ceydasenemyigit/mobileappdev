@@ -3,13 +3,16 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { MediaType } from '@/types';
 
+/**
+ * Monochromatic Cozy Coffee & Caramel typographic cover palettes
+ */
 const COVER_PALETTES = [
-  { bg: '#3B5249', accent: '#A4C3B2', text: '#F6F4F0' }, // Deep Sage
-  { bg: '#8F4F3E', accent: '#E8B4A0', text: '#FAF6F2' }, // Baked Terracotta
-  { bg: '#3D4F63', accent: '#A8BDD1', text: '#F4F6F8' }, // Editorial Slate
-  { bg: '#5C4B51', accent: '#D8B4C0', text: '#FAF5F7' }, // Muted Plum
-  { bg: '#6E5A3E', accent: '#E0C08B', text: '#FAF7F0' }, // Warm Ochre
-  { bg: '#475955', accent: '#B2CCC5', text: '#F4F7F6' }, // Eucalyptus
+  { bg: '#6B4E3D', accent: '#D4B494', text: '#FFFDF9' }, // Deep Espresso
+  { bg: '#D4B494', accent: '#6B4E3D', text: '#4B3427' }, // Warm Caramel
+  { bg: '#8C7262', accent: '#F7EBDD', text: '#FFFDF9' }, // Roasted Mocha
+  { bg: '#543D30', accent: '#E6D5C3', text: '#FFFDF9' }, // Dark Roast
+  { bg: '#B99674', accent: '#FFFDF9', text: '#3F2B20' }, // Oat Latte
+  { bg: '#7A5B47', accent: '#E6D5C3', text: '#FFFDF9' }, // Cinnamon Cocoa
 ] as const;
 
 function pickPalette(seed: string) {
@@ -25,7 +28,7 @@ interface MediaCoverProps {
   height?: number;
 }
 
-export function MediaCover({ coverUri, title, creator, type, height = 195 }: MediaCoverProps) {
+export function MediaCover({ coverUri, title, creator, type, height = 178 }: MediaCoverProps) {
   if (coverUri) {
     return (
       <Image
@@ -41,21 +44,20 @@ export function MediaCover({ coverUri, title, creator, type, height = 195 }: Med
 
   return (
     <View style={[styles.placeholder, { height, backgroundColor: palette.bg }]}>
-      {/* Subtle book spine / poster frame line */}
       <View
         style={[
           styles.spineLine,
-          { backgroundColor: palette.accent, opacity: type === 'book' ? 0.35 : 0.18 },
+          { backgroundColor: palette.accent, opacity: type === 'book' ? 0.45 : 0.22 },
         ]}
       />
-      <View style={[styles.innerFrame, { borderColor: `${palette.accent}55` }]}>
+      <View style={[styles.innerFrame, { borderColor: `${palette.accent}66` }]}>
         <Text style={[styles.badgeLabel, { color: palette.accent }]}>{badgeText}</Text>
         <View style={styles.titleBlock}>
           <Text numberOfLines={3} style={[styles.coverTitle, { color: palette.text }]}>
             {title}
           </Text>
           <View style={[styles.rule, { backgroundColor: palette.accent }]} />
-          <Text numberOfLines={2} style={[styles.coverCreator, { color: palette.accent }]}>
+          <Text numberOfLines={2} style={[styles.coverCreator, { color: palette.text }]}>
             {creator}
           </Text>
         </View>
@@ -67,11 +69,11 @@ export function MediaCover({ coverUri, title, creator, type, height = 195 }: Med
 const styles = StyleSheet.create({
   coverImage: {
     width: '100%',
-    borderRadius: 12,
+    borderRadius: 14,
   },
   placeholder: {
     width: '100%',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 10,
     position: 'relative',
     overflow: 'hidden',
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
   innerFrame: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 9,
     padding: 10,
     paddingLeft: 14,
     justifyContent: 'space-between',
@@ -108,11 +110,12 @@ const styles = StyleSheet.create({
   rule: {
     width: 22,
     height: 1.5,
-    opacity: 0.7,
+    opacity: 0.75,
   },
   coverCreator: {
     fontSize: 11,
     fontWeight: '500',
     lineHeight: 15,
+    opacity: 0.85,
   },
 });

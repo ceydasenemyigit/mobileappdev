@@ -14,11 +14,11 @@ export const MOOD_OPTIONS: ReadonlyArray<{
   shortLabel: string;
   color: string;
 }> = [
-  { value: 1, label: 'Rough', shortLabel: 'Rough', color: '#C84B31' },
-  { value: 2, label: 'Low', shortLabel: 'Low', color: '#D97757' },
-  { value: 3, label: 'Steady', shortLabel: 'Steady', color: '#C99B3B' },
-  { value: 4, label: 'Good', shortLabel: 'Good', color: '#6E9478' },
-  { value: 5, label: 'Radiant', shortLabel: 'Radiant', color: '#4A7C59' },
+  { value: 1, label: 'Rough', shortLabel: 'Rough', color: '#A64B3C' },
+  { value: 2, label: 'Low', shortLabel: 'Low', color: '#A67B5B' },
+  { value: 3, label: 'Steady', shortLabel: 'Steady', color: '#C4A07A' },
+  { value: 4, label: 'Good', shortLabel: 'Good', color: '#8C7262' },
+  { value: 5, label: 'Radiant', shortLabel: 'Radiant', color: '#6B4E3D' },
 ] as const;
 
 export const ACHIEVEMENT_CATEGORIES = [
